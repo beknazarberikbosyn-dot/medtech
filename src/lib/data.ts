@@ -36,7 +36,7 @@ export function parseDayCsv(text: string): Sample[] {
 let cache: Promise<Sample[]> | null = null;
 export function loadSyntheticDay(): Promise<Sample[]> {
   if (!cache) {
-    cache = fetch('/data/synthetic-day.csv')
+    cache = fetch(import.meta.env.BASE_URL + 'data/synthetic-day.csv')
       .then((r) => {
         if (!r.ok) throw new Error(`synthetic-day.csv: HTTP ${r.status}`);
         return r.text();

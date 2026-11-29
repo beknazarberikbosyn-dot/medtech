@@ -51,7 +51,9 @@ npm test           # vitest: алгоритм, модель, парсер BLE, �
 npm run build      # статическая сборка в dist/
 ```
 
-Деплой: любой статический хостинг. Для SPA-маршрутов приложены `vercel.json` и `public/_redirects` (Netlify).
+Деплой: **GitHub Pages** — автоматически при пуше в `main` (`.github/workflows/pages.yml`), сайт: https://beknazarberikbosyn-dot.github.io/medtech/. Маршруты работают через hash (`#/app`, `#/sos`), поэтому сборка открывается из любой подпапки; подходит и любой другой статический хостинг.
+
+Не открывайте `index.html` двойным кликом — это исходник для Vite, браузер покажет белую страницу. Нужен `npm run dev` или собранный `dist/` через сервер.
 
 ## Стек
 Vite + React 18 + TypeScript, React Router, Leaflet / react-leaflet (тайлы CARTO), jsPDF, qrcode, lucide-react. Шрифты (OFL, с казахской кириллицей): **Kurale** (голос), **Alegreya Sans** (интерфейс), **Literata** (чтение). Бэкенда нет: всё хранится в `localStorage` на устройстве.

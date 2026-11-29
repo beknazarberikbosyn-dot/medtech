@@ -17,7 +17,7 @@ export default function Sos() {
   const c = getDict(cardLang);
 
   useEffect(() => {
-    const url = `${window.location.origin}/help?lang=${cardLang}`;
+    const url = `${window.location.origin}${window.location.pathname}#/help?lang=${cardLang}`;
     QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#1d1f4f', light: '#ffffff' } })
       .then(setQr)
       .catch(() => setQr(''));

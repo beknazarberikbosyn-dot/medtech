@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { StoreProvider, useStore } from './state/store';
 import { DayProvider } from './state/day';
 import { AppShell } from './components/AppShell';
@@ -24,7 +24,7 @@ export default function App() {
   return (
     <StoreProvider>
       <DayProvider>
-        <BrowserRouter>
+        <HashRouter>
           <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
@@ -42,7 +42,7 @@ export default function App() {
             </Routes>
           </Suspense>
           <Toaster />
-        </BrowserRouter>
+        </HashRouter>
       </DayProvider>
     </StoreProvider>
   );

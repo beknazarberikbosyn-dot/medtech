@@ -19,9 +19,9 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
   const { jsPDF } = await import('jspdf');
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4' });
   const [reg, bold, voice] = await Promise.all([
-    toBase64('/fonts/pdf/AlegreyaSans_400Regular.ttf'),
-    toBase64('/fonts/pdf/AlegreyaSans_700Bold.ttf'),
-    toBase64('/fonts/pdf/Kurale_400Regular.ttf'),
+    toBase64(import.meta.env.BASE_URL + 'fonts/pdf/AlegreyaSans_400Regular.ttf'),
+    toBase64(import.meta.env.BASE_URL + 'fonts/pdf/AlegreyaSans_700Bold.ttf'),
+    toBase64(import.meta.env.BASE_URL + 'fonts/pdf/Kurale_400Regular.ttf'),
   ]);
   doc.addFileToVFS('as-r.ttf', reg);
   doc.addFont('as-r.ttf', 'AS', 'normal');
