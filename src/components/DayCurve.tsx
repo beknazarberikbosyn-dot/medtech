@@ -1,0 +1,76 @@
+import { useMemo } from 'react';
+import { fmtTime, WARN_LEVEL } from '../lib/bucket';
+import type { BucketPoint } from '../lib/types';
+
+interface Props {
+  series: BucketPoint[];
+  cursor: number;
+  crossings: number[];
+  onScrub?: (i: number) => void;
+  label: string;
+  /** render on the indigo cloth */
+  onCloth?: boolean;
+  height?: number;
+}
+
+const W = 1000;
+
+/** The day's bucket curve with the warning line; doubles as the playback scrubber. */
+export function DayCurve({ series, cursor, crossings, onScrub, label, onCloth, height = 120 }: Props) {
+  const H = height;
+  const pad = 6;
+  const path = useMemo(() => {
+    if (series.length < 2) return { area: '', line: '' };
+    const step = W / (series.length - 1);
+    const pts = series.map((b, i) => [i * step, pad + (1 - b.level / 100) * (H - pad * 2)] as const);
+    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+    return { line, area: `${line} L${W} ${H} L0 ${H} Z` };
+  }, [series, H]);
+
+  if (series.length < 2) return null;
+  const step = W / (series.length - 1);
+  const cx = cursor * step;
+  const wy = pad + (1 - WARN_LEVEL / 100) * (H - pad * 2);
+  const hours = [];
+  for (let h = Math.ceil(series[0].t / 60); h * 60 <= series[series.length - 1].t; h += 2) hours.push(h);
+
+  return (
+    <div className={`curve ${onCloth ? 'curve--cloth' : ''}`}>
+      <svg viewBox={`0 0 ${W} ${H + 22}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <clipPath id={`past-${onCloth ? 'c' : 'g'}`}>
+            <rect x="0" y="0" width={cx} height={H} />
+          </clipPath>
+        </defs>
+        <path className="curve__area curve__area--future" d={path.area} />
+        <path className="curve__area" d={path.area} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} />
+        <path className="curve__line" d={path.line} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} vectorEffect="non-scaling-stroke" />
+        <path className="curve__warn" d={`M0 ${wy} H${W}`} vectorEffect="non-scaling-stroke" />
+        {crossings.map((i) => (
+          <circle key={i} className="curve__dot" cx={i * step} cy={wy} r="5" vectorEffect="non-scaling-stroke" />
+        ))}
+        <path className="curve__cursor" d={`M${cx} 0 V${H}`} vectorEffect="non-scaling-stroke" />
+        {hours.map((h) => {
+          const i = series.findIndex((b) => b.t >= h * 60);
+          return (
+            <text key={h} className="curve__hour" x={i * step} y={H + 17} textAnchor="middle">
+              {String(h).padStart(2, '0')}
+            </text>
+          );
+        })}
+      </svg>
+      {onScrub && (
+        <input
+          type="range"
+          className="curve__range"
+          min={0}
+          max={series.length - 1}
+          value={cursor}
+          onChange={(e) => onScrub(Number(e.target.value))}
+          aria-label={label}
+          aria-valuetext={fmtTime(series[cursor]?.t ?? 0)}
+        />
+      )}
+    </div>
+  );
+}

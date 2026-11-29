@@ -1,0 +1,421 @@
+/* ---------- vessel ---------- */
+.vessel {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  --fill: var(--calm);
+  --surface: oklch(0.86 0.06 165);
+}
+.vessel--rising {
+  --fill: var(--rising);
+  --surface: oklch(0.9 0.1 85);
+}
+.vessel--warning,
+.vessel--overload {
+  --fill: var(--warning);
+  --surface: oklch(0.78 0.12 45);
+}
+.vessel__roof {
+  fill: none;
+  stroke: var(--on-cloth);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.vessel__roof-post {
+  stroke: var(--on-cloth-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.vessel__body {
+  fill: none;
+  stroke: var(--on-cloth);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.vessel__rim {
+  stroke: var(--on-cloth);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.vessel__well {
+  fill: oklch(0.2 0.08 272 / 0.35);
+}
+.vessel__fill {
+  transition: transform 700ms var(--ease-out);
+}
+.vessel__fill rect {
+  fill: var(--fill);
+  transition: fill 500ms ease;
+}
+.vessel__surface {
+  stroke: var(--surface);
+  stroke-width: 3;
+  transition: stroke 500ms ease;
+}
+.vessel__marks path {
+  stroke: var(--on-cloth-3);
+  stroke-width: 2;
+}
+.vessel__marks .vessel__mark--over {
+  stroke-dasharray: 3 3;
+}
+.vessel__marks text {
+  fill: var(--on-cloth-3);
+  font: 700 11px var(--font-ui);
+}
+.vessel__heat path {
+  fill: none;
+  stroke: var(--on-cloth-2);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: heat var(--heat-dur, 2.4s) var(--ease-out) infinite;
+}
+@keyframes heat {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vessel__heat path {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.state-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--calm);
+  box-shadow: 0 0 0 3px oklch(1 0 0 / 0.18);
+}
+.state-dot--rising {
+  background: var(--rising);
+}
+.state-dot--warning,
+.state-dot--overload {
+  background: var(--warning);
+}
+
+/* ---------- day curve ---------- */
+.curve {
+  position: relative;
+}
+.curve svg {
+  width: 100%;
+  height: 8.5rem;
+  overflow: visible;
+}
+.curve__area {
+  fill: var(--indigo-200);
+  opacity: 0.55;
+}
+.curve__area--future {
+  opacity: 0.18;
+}
+.curve__line {
+  fill: none;
+  stroke: var(--indigo-700);
+  stroke-width: 2;
+}
+.curve__warn {
+  stroke: var(--warning);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+.curve__dot {
+  fill: var(--warning);
+}
+.curve__cursor {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.curve__hour {
+  fill: var(--ink-3);
+  font: 500 13px var(--font-ui);
+}
+.curve--cloth .curve__area {
+  fill: var(--on-cloth);
+  opacity: 0.32;
+}
+.curve--cloth .curve__area--future {
+  opacity: 0.1;
+}
+.curve--cloth .curve__line {
+  stroke: var(--on-cloth);
+}
+.curve--cloth .curve__cursor {
+  stroke: var(--on-cloth);
+}
+.curve--cloth .curve__warn {
+  stroke: oklch(0.8 0.12 45);
+}
+.curve--cloth .curve__dot {
+  fill: oklch(0.8 0.12 45);
+}
+.curve--cloth .curve__hour {
+  fill: var(--on-cloth-3);
+}
+.curve__range {
+  position: absolute;
+  inset: 0 0 1.4rem 0;
+  width: 100%;
+  height: calc(100% - 1.4rem);
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.curve__range:focus-visible + svg,
+.curve:has(.curve__range:focus-visible) {
+  outline: 2px solid var(--on-cloth);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+
+/* ---------- contribution bars ---------- */
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.bars__row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 3rem;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--fs-sm);
+}
+.bars__name {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.bars__track {
+  height: 0.75rem;
+  border-radius: 99px;
+  background: var(--ground-2);
+  overflow: hidden;
+}
+.bars__fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--indigo-600);
+  transform-origin: left center;
+  transition: transform 500ms var(--ease-out);
+}
+.bars__fill--noise {
+  background: var(--warning);
+}
+.bars__fill--sleep {
+  background: var(--indigo-400);
+}
+.bars__fill--context {
+  background: var(--rising);
+}
+.bars__val {
+  text-align: right;
+  font-weight: 700;
+}
+
+/* ---------- weights (personal model) ---------- */
+.weights ul,
+ul.weights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.weights__row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 3rem;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.weights__track {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 99px;
+  background: var(--ground-2);
+}
+.weights__mid {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--ink-3);
+  opacity: 0.5;
+}
+.weights__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+  transition: left 500ms var(--ease-out), width 500ms var(--ease-out);
+}
+.weights__bar.is-up {
+  background: var(--warning);
+}
+.weights__bar.is-down {
+  background: var(--calm);
+}
+.weights__v {
+  text-align: right;
+  font-weight: 700;
+}
+
+/* ---------- horizontal bars (report) ---------- */
+.hbars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.hbars li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr 2rem;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.hbars__track {
+  height: 0.7rem;
+  border-radius: 99px;
+  background: var(--ground-2);
+  overflow: hidden;
+}
+.hbars__fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transform-origin: left;
+  transition: transform 500ms var(--ease-out);
+}
+.hbars__fill--warn {
+  background: var(--warning);
+}
+.hbars__fill--calm {
+  background: var(--calm);
+}
+.hbars .num {
+  text-align: right;
+  font-weight: 700;
+}
+
+/* ---------- weekly bars ---------- */
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--s-2);
+  align-items: end;
+  height: 12rem;
+}
+.weeks__col {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  height: 100%;
+  gap: var(--s-1);
+}
+.weeks__bar {
+  align-self: end;
+  width: 70%;
+  min-height: 3px;
+  border-radius: var(--r-sm) var(--r-sm) 2px 2px;
+  background: var(--indigo-200);
+}
+.weeks__col.is-cur .weeks__bar {
+  background: var(--indigo-700);
+}
+.weeks__n {
+  align-self: end;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.weeks__l {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ---------- map pins ---------- */
+.pin {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  color: #fff;
+  font: 700 12px/1 'Alegreya Sans', sans-serif;
+  box-shadow: 0 2px 6px rgba(20, 22, 70, 0.35);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pin b {
+  font-weight: 800;
+}
+.pin--quiet {
+  background: oklch(0.55 0.07 165);
+}
+.pin--mid {
+  background: oklch(0.62 0.12 75);
+}
+.pin--loud {
+  background: oklch(0.56 0.15 40);
+}
+.pin--user {
+  border-color: oklch(0.36 0.155 272);
+}
+.pin.is-sel {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 4px oklch(0.36 0.155 272 / 0.35), 0 4px 10px rgba(20, 22, 70, 0.4);
+}
+.pin--new {
+  width: 26px;
+  height: 26px;
+  background: oklch(0.36 0.155 272);
+  border: 4px solid #fff;
+  animation: pinIn 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes pinIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.pin-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+}
+.pin-dot--quiet,
+.db-dot--quiet {
+  background: oklch(0.55 0.07 165);
+}
+.pin-dot--mid,
+.db-dot--mid {
+  background: oklch(0.62 0.12 75);
+}
+.pin-dot--loud,
+.db-dot--loud {
+  background: oklch(0.56 0.15 40);
+}

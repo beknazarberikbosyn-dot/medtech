@@ -1,0 +1,4 @@
+AlegreyaSans_*.ttf — Alegreya Sans, (c) Juan Pablo del Peral, Huerta Tipografica. SIL Open Font License 1.1.
+Kurale_400Regular.ttf — Kurale, (c) Eduardo Tunni. SIL Open Font License 1.1.
+Full TTFs (from @expo-google-fonts) are embedded into the doctor-report PDF by jsPDF.
+License text: https://openfontlicense.org

@@ -1,0 +1,290 @@
+/* ---------- logo ---------- */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: inherit;
+}
+.logo__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.logo__word {
+  font-family: var(--font-voice);
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.logo__sub {
+  font-size: var(--fs-xs);
+  opacity: 0.75;
+  margin-left: var(--s-2);
+  max-width: 16rem;
+  line-height: 1.25;
+}
+a:has(> .logo) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--r-md);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  transition: background-color 140ms ease, transform 140ms var(--ease-out);
+}
+.iconbtn:active {
+  transform: scale(0.95);
+}
+.iconbtn svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.iconbtn.active {
+  background: var(--indigo-100);
+  color: var(--brand-ink);
+}
+.iconbtn--light {
+  color: oklch(0.99 0 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  .iconbtn:hover {
+    background: var(--ground-2);
+  }
+  .iconbtn--light:hover {
+    background: oklch(1 0 0 / 0.14);
+  }
+}
+
+.sos-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in oklch, currentColor 30%, transparent);
+}
+
+/* ---------- app shell ---------- */
+.shell {
+  min-height: 100dvh;
+}
+.main {
+  outline: none;
+  padding-bottom: calc(var(--tab-h) + var(--s-6) + env(safe-area-inset-bottom));
+}
+
+.rail {
+  display: none;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+  padding-top: calc(var(--s-2) + env(safe-area-inset-top));
+  background: color-mix(in oklch, var(--ground) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar .logo {
+  color: var(--brand-ink);
+}
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.lang--compact button {
+  min-height: 2.25rem;
+  padding: 0 var(--s-2);
+  font-size: var(--fs-xs);
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--plate);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -8px 24px -16px oklch(0.24 0.08 272 / 0.3);
+}
+.tabbar__link {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--s-2) 0;
+  color: var(--ink-3);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabbar__link svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.tabbar__link.active {
+  color: var(--brand-ink);
+}
+.tabbar__sos {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  margin-top: -1.5rem;
+  border-radius: 50%;
+  background: var(--warning);
+  color: oklch(0.99 0.01 40);
+  font-weight: 800;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  border: 4px solid var(--plate);
+  box-shadow: 0 6px 16px -4px oklch(0.45 0.14 38 / 0.55);
+  transition: transform 160ms var(--ease-out);
+}
+.tabbar__sos:active {
+  transform: scale(0.95);
+}
+
+@media (min-width: 960px) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    /* the rail column keeps its plate colour below the sticky rail */
+    background: linear-gradient(90deg, var(--plate) calc(var(--rail-w) - 1px), var(--line) 0 var(--rail-w), transparent 0);
+  }
+  .topbar,
+  .tabbar {
+    display: none;
+  }
+  .main {
+    padding-bottom: var(--s-8);
+  }
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-6);
+    padding: var(--s-5) var(--s-4);
+    background: var(--plate);
+    border-right: 1px solid var(--line);
+  }
+  .rail__logo {
+    color: var(--brand-ink);
+    text-decoration: none;
+    padding: var(--s-1) var(--s-2);
+  }
+  .rail__nav {
+    display: grid;
+    gap: 2px;
+  }
+  .rail__link {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 2.75rem;
+    padding: 0 var(--s-3);
+    border-radius: var(--r-md);
+    color: var(--ink-2);
+    text-decoration: none;
+    font-weight: 500;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .rail__link svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .rail__link.active {
+    background: var(--indigo-100);
+    color: var(--brand-ink-strong);
+    font-weight: 700;
+  }
+  .rail__foot {
+    margin-top: auto;
+    display: grid;
+    gap: var(--s-4);
+  }
+  .rail__foot .lang {
+    justify-self: start;
+  }
+}
+@media (min-width: 960px) and (hover: hover) {
+  .rail__link:hover {
+    background: var(--ground-2);
+    color: var(--ink);
+  }
+  .rail__link.active:hover {
+    background: var(--indigo-100);
+  }
+}
+
+/* ---------- page scaffolding ---------- */
+.page {
+  padding: var(--s-5) var(--s-4);
+  display: grid;
+  gap: var(--s-5);
+  max-width: 76rem;
+}
+.page--narrow {
+  max-width: 46rem;
+}
+.page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.page-h {
+  font-size: var(--fs-xl);
+  margin-bottom: var(--s-2);
+}
+.page-loading {
+  padding: var(--s-7) var(--s-5);
+  color: var(--ink-3);
+}
+@media (min-width: 960px) {
+  .page {
+    padding: var(--s-6) var(--s-7);
+  }
+}
+
+.panel {
+  padding: var(--s-5);
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+}
+.panel__h {
+  font-family: var(--font-ui);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.panel__h--sub {
+  margin-top: var(--s-3);
+}
+.panel__foot {
+  margin-top: var(--s-1);
+}
