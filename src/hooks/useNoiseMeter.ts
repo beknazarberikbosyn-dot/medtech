@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Reading } from '../lib/live';
 
 export type MeterStatus = 'idle' | 'starting' | 'on' | 'denied' | 'unsupported';
 
@@ -15,6 +16,8 @@ export function useNoiseMeter() {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number>(0);
   const smooth = useRef<number | null>(null);
+  /** Last level with its time. The model clock reads it; it does not trigger it. Sound is not recorded. */
+  const latest = useRef<Reading | null>(null);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -23,6 +26,8 @@ export function useNoiseMeter() {
     void ctxRef.current?.close();
     ctxRef.current = null;
     smooth.current = null;
+    latest.current = null;
+    setDb(null);
     setStatus((s) => (s === 'on' || s === 'starting' ? 'idle' : s));
   }, []);
 
@@ -54,6 +59,7 @@ export function useNoiseMeter() {
         smooth.current = smooth.current === null ? val : smooth.current * 0.9 + val * 0.1;
         if (ts - last > 250) {
           setDb(Math.round(smooth.current));
+          latest.current = { value: smooth.current, at: Date.now() };
           last = ts;
         }
         rafRef.current = requestAnimationFrame(loop);
@@ -67,5 +73,5 @@ export function useNoiseMeter() {
 
   useEffect(() => stop, [stop]);
 
-  return { status, db, start, stop };
+  return { status, db, latest, start, stop };
 }

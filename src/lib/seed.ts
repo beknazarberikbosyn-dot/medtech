@@ -1,7 +1,8 @@
 /**
  * SYNTHETIC history for the demo: 60 days of episodes and warnings for a
  * fictional child. Labelled `synthetic: true` everywhere it is shown.
- * Days 60–31 stand in for "before Tynysh warnings"; days 30–1 for "with warnings".
+ * It only fills the demo journal: it proves nothing about the effect of
+ * warnings, and it never trains the weights of a real child.
  */
 import type { Episode, HelpId, TriggerId, WarningRecord } from './types';
 
@@ -92,17 +93,18 @@ export function seedHistory(now = new Date()): { episodes: Episode[]; warnings: 
       id: `seed-w-ep-${i}`,
       at: dateAt(now, s.daysAgo, s.hour - 0.4).toISOString(),
       level: 72 + Math.round(rnd() * 8),
-      followedByEpisode: true,
+      acted: i % 2 === 0,
       synthetic: true,
     });
   });
-  // warnings after which the parent acted and no episode followed
+  // warnings with no recorded episode within an hour
   [28, 27, 24, 21, 19, 16, 13, 12, 9, 6, 4, 2].forEach((d, i) => {
     warnings.push({
       id: `seed-w-ok-${i}`,
       at: dateAt(now, d, 15 + rnd() * 3).toISOString(),
       level: 70 + Math.round(rnd() * 9),
-      followedByEpisode: false,
+      acted: i % 3 !== 2,
+      useful: i % 2 === 0,
       synthetic: true,
     });
   });
@@ -111,7 +113,6 @@ export function seedHistory(now = new Date()): { episodes: Episode[]; warnings: 
     id: 'seed-w-false',
     at: dateAt(now, 8, 11.2).toISOString(),
     level: 71,
-    followedByEpisode: false,
     falseAlarm: true,
     synthetic: true,
   });

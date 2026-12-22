@@ -1,11 +1,13 @@
-import { DICTS, type Dict } from './dict';
+import { DICTS, type Dict as Base } from './dict';
+import { EXTRA, type Extra } from './extra';
 import type { Lang } from '../lib/types';
 
-export type { Dict };
+export type Dict = Base & { x: Extra };
+const FULL = Object.fromEntries((Object.keys(DICTS) as Lang[]).map((l) => [l, { ...DICTS[l], x: EXTRA[l] }])) as Record<Lang, Dict>;
 export const LANGS: Lang[] = ['kk', 'ru', 'en'];
 
 export function getDict(lang: Lang): Dict {
-  return DICTS[lang];
+  return FULL[lang];
 }
 
 /** Replaces {name} placeholders. */

@@ -51,6 +51,8 @@ function simulate(
   withPauses: boolean,
 ): { curve: number[]; pauses: number[] } {
   const pr = PLACES[place];
+  // Only deviations from the norm matter here, so an unset norm may be any number.
+  p = { ...p, hrNorm: p.hrNorm || 90, rmssdNorm: p.rmssdNorm || 50 };
   const curve: number[] = [];
   const pauses: number[] = [];
   let level = start;

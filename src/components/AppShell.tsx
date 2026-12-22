@@ -4,9 +4,11 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
 import { Logo } from './Logo';
 import { LangSwitch } from './LangSwitch';
+import { LockScreen } from './LockScreen';
+import { WhoBar } from './WhoBar';
 
 export function AppShell() {
-  const { t } = useStore();
+  const { t, space, lock } = useStore();
   const loc = useLocation();
   const mainRef = useRef<HTMLElement>(null);
 
@@ -68,7 +70,8 @@ export function AppShell() {
       </header>
 
       <main id="main" className="main" ref={mainRef} tabIndex={-1}>
-        <Outlet />
+        <WhoBar />
+        {space === 'real' && lock === 'locked' && loc.pathname !== '/app/map' ? <LockScreen /> : <Outlet />}
       </main>
 
       <nav className="tabbar" aria-label={t.nav.menu}>

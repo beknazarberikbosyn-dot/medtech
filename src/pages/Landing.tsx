@@ -7,9 +7,11 @@ import type { Sample } from '../lib/types';
 import { Logo } from '../components/Logo';
 import { LangSwitch } from '../components/LangSwitch';
 import { Vessel } from '../components/Vessel';
-import { computeSeries, DEFAULT_WEIGHTS, explain, facts, fmtTime, isWarning, stateOf, FACTORS } from '../lib/bucket';
+import { computeSeries, DEFAULT_WEIGHTS, explain, facts, fmtTime, isWarning, stateOf } from '../lib/bucket';
 import { reasonText } from '../lib/explainText';
-import { negativeWindows, positivesFrom, retrain } from '../lib/model';
+import { demoCalm } from '../lib/scenarios';
+import { positivesFrom, retrain } from '../lib/model';
+import { WeightRows } from '../components/Weights';
 import { fmt } from '../i18n';
 
 const FROM = 15 * 60;
@@ -28,7 +30,9 @@ function usePrefersReducedMotion() {
 }
 
 export default function Landing() {
-  const { t, profile, weights, episodes } = useStore();
+  const { t, demo } = useStore();
+  // the landing page always shows the fictional child, never the real one
+  const { profile, weights, episodes } = demo;
   const reduced = usePrefersReducedMotion();
 
   // the hero plays the same algorithm as the app, on the same synthetic day
@@ -79,8 +83,8 @@ export default function Landing() {
   // personal-model example computed from the (synthetic) journal
   const model = useMemo(() => {
     if (!series.length) return null;
-    return retrain(DEFAULT_WEIGHTS, positivesFrom(episodes), negativeWindows(series, profile));
-  }, [series, weights, episodes, profile]);
+    return retrain(DEFAULT_WEIGHTS, positivesFrom(episodes), demoCalm(samples, profile));
+  }, [series.length, samples, episodes, profile]);
 
   return (
     <div className="landing">
@@ -247,27 +251,10 @@ export default function Landing() {
             </div>
             {model && (
               <figure className="weights plate">
-                <ul>
-                  {FACTORS.map((k) => (
-                    <li key={k} className="weights__row">
-                      <span>{t.factor[k]}</span>
-                      <span className="weights__track" aria-hidden="true">
-                        <span className="weights__mid" />
-                        <span
-                          className={`weights__bar ${model.weights[k] >= 1 ? 'is-up' : 'is-down'}`}
-                          style={{
-                            left: model.weights[k] >= 1 ? '50%' : `${50 - (1 - model.weights[k]) * 50}%`,
-                            width: `${Math.abs(model.weights[k] - 1) * 50}%`,
-                          }}
-                        />
-                      </span>
-                      <span className="num weights__v">{model.weights[k].toFixed(2)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <WeightRows weights={model.weights} t={t} />
                 <figcaption className="small muted">
                   <span className="tag tag--synthetic">{t.common.synthetic}</span>{' '}
-                  {fmt(t.journal.retrained, { n: model.samples })}
+                  {t.x.journal.demoModel}
                 </figcaption>
               </figure>
             )}

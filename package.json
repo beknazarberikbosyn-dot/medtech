@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Tynysh — early warning of sensory overload for children with autism and Tourette syndrome",
+  "description": "Tynysh — tracks and explains sensory load for children with autism and Tourette syndrome",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Reading } from '../lib/live';
 
 export type HrStatus = 'idle' | 'connecting' | 'on' | 'denied' | 'unsupported';
 
@@ -55,13 +56,22 @@ export function useHeartRate() {
   const [device, setDevice] = useState<string | null>(null);
   const devRef = useRef<BtDevice | null>(null);
   const rrBuf = useRef<number[]>([]);
+  /** Last values with their time. The model clock reads them; they do not trigger it. */
+  const latest = useRef<{ hr: Reading | null; hrv: Reading | null }>({ hr: null, hrv: null });
+
+  const clear = useCallback(() => {
+    latest.current = { hr: null, hrv: null };
+    rrBuf.current = [];
+    setHr(null);
+    setHrv(null);
+  }, []);
 
   const disconnect = useCallback(() => {
     devRef.current?.gatt?.disconnect();
     devRef.current = null;
     setStatus((s) => (s === 'unsupported' ? s : 'idle'));
-    setHr(null);
-  }, []);
+    clear();
+  }, [clear]);
 
   const connect = useCallback(async () => {
     const bt = (navigator as unknown as BtNavigator).bluetooth;
@@ -81,22 +91,32 @@ export function useHeartRate() {
         const v = (e.target as BtCharacteristic).value;
         if (!v) return;
         const { bpm, rr } = parseHeartRate(v);
+        // 0 bpm means the sensor lost contact, not a stopped heart
+        if (bpm < 25) return;
+        const at = Date.now();
+        latest.current.hr = { value: bpm, at };
         setHr(bpm);
         if (rr.length) {
           rrBuf.current = [...rrBuf.current, ...rr].slice(-30);
           const r = rmssd(rrBuf.current);
-          if (r) setHrv(Math.round(r));
+          if (r) {
+            latest.current.hrv = { value: Math.round(r), at };
+            setHrv(Math.round(r));
+          }
         }
       });
-      dev.addEventListener('gattserverdisconnected', () => setStatus('idle'));
+      dev.addEventListener('gattserverdisconnected', () => {
+        setStatus('idle');
+        clear();
+      });
       await ch.startNotifications();
       setStatus('on');
     } catch {
       setStatus('denied');
     }
-  }, []);
+  }, [clear]);
 
   useEffect(() => () => devRef.current?.gatt?.disconnect(), []);
 
-  return { status, hr, hrv, device, connect, disconnect };
+  return { status, hr, hrv, device, latest, connect, disconnect };
 }
