@@ -9,6 +9,12 @@
  * a tired nervous system fills faster. Decay is the "double roof": load
  * leaves faster in quiet places (half-life 10 min) than in loud ones (25 min).
  *
+ * All time windows are measured in minutes by the timestamps of the points,
+ * never by the number of points: the demo has one point a minute, live mode one
+ * every few seconds, and both must give the same answer.
+ *
+ * This is a hand-made model of load, not a validated predictor of episodes.
+ *
  * Every point keeps per-factor contributions so the UI can explain the number.
  */
 import type { BucketPoint, ChildProfile, FactorId, Sample, Weights } from './types';
@@ -47,19 +53,21 @@ export interface Signals {
   sleepDebt: number;
 }
 
+/** Signals of one sample. A missing sensor (null) or an unset norm (0) gives 0: no guess in either direction. */
 export function signals(s: Sample, p: ChildProfile): Signals {
   return {
-    hr: Math.max(0, s.hr / p.hrNorm - 1),
-    hrv: Math.max(0, 1 - s.rmssd / p.rmssdNorm),
-    noise: Math.max(0, s.noiseDb - LOUD_DB) / 10,
+    hr: s.hr !== null && p.hrNorm > 0 ? Math.max(0, s.hr / p.hrNorm - 1) : 0,
+    hrv: s.rmssd !== null && p.rmssdNorm > 0 ? Math.max(0, 1 - s.rmssd / p.rmssdNorm) : 0,
+    noise: s.noiseDb !== null ? Math.max(0, s.noiseDb - LOUD_DB) / 10 : 0,
     context: (s.context.includes('crowd') ? 0.5 : 0) + (s.context.includes('bright') ? 0.5 : 0),
     schedule: p.unusualSchedule ? 1 : 0,
-    sleepDebt: Math.max(0, (p.sleepNorm - p.sleepLastNight) / p.sleepNorm),
+    sleepDebt: p.sleepNorm > 0 && p.sleepLastNight > 0 ? Math.max(0, (p.sleepNorm - p.sleepLastNight) / p.sleepNorm) : 0,
   };
 }
 
+/** Fast recovery only when quiet was actually measured. */
 export function halfLife(s: Sample): number {
-  return s.noiseDb < QUIET_DB ? 10 : 25;
+  return s.noiseDb !== null && s.noiseDb < QUIET_DB ? 10 : 25;
 }
 
 export function step(
@@ -105,7 +113,7 @@ export function computeSeries(
   for (const s of samples) {
     const r = step(level, s, p, w, 1);
     level = r.level;
-    out.push({ t: s.t, level, contributions: r.contributions, released: r.released, sample: s });
+    out.push({ t: s.t, dt: 1, level, contributions: r.contributions, released: r.released, sample: s });
   }
   return out;
 }
@@ -125,11 +133,18 @@ export interface Explanation {
   points: number;
 }
 
-/** Ranks factors by their share of the load gained over the last `window` minutes. */
-export function explain(series: BucketPoint[], idx: number, window = 40): Explanation[] {
-  const from = Math.max(0, idx - window + 1);
+/** Index of the first point inside the last `minutes` minutes. */
+export function windowStart(series: BucketPoint[], idx: number, minutes: number): number {
+  const edge = series[idx].t - minutes + 1e-6;
+  let i = idx;
+  while (i > 0 && series[i - 1].t > edge) i--;
+  return i;
+}
+
+/** Ranks factors by their share of the load gained over the last `minutes` minutes. */
+export function explain(series: BucketPoint[], idx: number, minutes = 40): Explanation[] {
   const sums: Record<FactorId, number> = { hr: 0, hrv: 0, noise: 0, context: 0, sleep: 0, schedule: 0 };
-  for (let i = from; i <= idx; i++) {
+  for (let i = windowStart(series, idx, minutes); i <= idx; i++) {
     for (const f of FACTORS) sums[f] += series[i].contributions[f];
   }
   const total = FACTORS.reduce((a, f) => a + sums[f], 0) || 1;
@@ -138,12 +153,26 @@ export function explain(series: BucketPoint[], idx: number, window = 40): Explan
     .sort((a, b) => b.points - a.points);
 }
 
+/** Time-weighted mean of a signal over the points that have it; null when none do. */
+function mean(points: BucketPoint[], get: (s: Sample) => number | null): number | null {
+  let sum = 0;
+  let time = 0;
+  for (const b of points) {
+    const v = b.gap ? null : get(b.sample);
+    if (v === null) continue;
+    sum += v * b.dt;
+    time += b.dt;
+  }
+  return time ? sum / time : null;
+}
+
 /** Facts used in the human-readable explanation. */
 export interface Facts {
   loudMinutes: number;
   avgLoudDb: number;
-  hrPct: number;
-  hrvPct: number;
+  /** null = not measured or the norm is not set */
+  hrPct: number | null;
+  hrvPct: number | null;
   sleepHours: number;
   sleepNorm: number;
   crowd: boolean;
@@ -151,26 +180,25 @@ export interface Facts {
   place: Sample['place'];
 }
 
-export function facts(series: BucketPoint[], idx: number, p: ChildProfile, window = 60): Facts {
-  const from = Math.max(0, idx - window + 1);
+export function facts(series: BucketPoint[], idx: number, p: ChildProfile, minutes = 60): Facts {
   let loud = 0;
   let loudSum = 0;
-  for (let i = from; i <= idx; i++) {
+  for (let i = windowStart(series, idx, minutes); i <= idx; i++) {
     const db = series[i].sample.noiseDb;
-    if (db >= LOUD_DB) {
-      loud++;
-      loudSum += db;
+    if (db !== null && db >= LOUD_DB) {
+      loud += series[i].dt;
+      loudSum += db * series[i].dt;
     }
   }
-  const recent = series.slice(Math.max(0, idx - 9), idx + 1);
-  const hr = recent.reduce((a, b) => a + b.sample.hr, 0) / recent.length;
-  const rm = recent.reduce((a, b) => a + b.sample.rmssd, 0) / recent.length;
+  const recent = series.slice(windowStart(series, idx, FORECAST_WINDOW), idx + 1);
+  const hr = mean(recent, (s) => s.hr);
+  const rm = mean(recent, (s) => s.rmssd);
   const cur = series[idx].sample;
   return {
-    loudMinutes: loud,
+    loudMinutes: Math.round(loud),
     avgLoudDb: loud ? Math.round(loudSum / loud) : 0,
-    hrPct: Math.round((hr / p.hrNorm - 1) * 100),
-    hrvPct: Math.round((1 - rm / p.rmssdNorm) * 100),
+    hrPct: hr !== null && p.hrNorm > 0 ? Math.round((hr / p.hrNorm - 1) * 100) : null,
+    hrvPct: rm !== null && p.rmssdNorm > 0 ? Math.round((1 - rm / p.rmssdNorm) * 100) : null,
     sleepHours: p.sleepLastNight,
     sleepNorm: p.sleepNorm,
     crowd: cur.context.includes('crowd'),
@@ -179,37 +207,54 @@ export function facts(series: BucketPoint[], idx: number, p: ChildProfile, windo
   };
 }
 
-/**
- * Minutes until the bucket reaches OVERLOAD_LEVEL if the last 10 minutes of
- * conditions continue. Returns null when it would not get there within `horizon`.
- */
-export function minutesToOverload(
-  series: BucketPoint[],
-  idx: number,
-  p: ChildProfile,
-  w: Weights,
-  horizon = 90,
-): number | null {
-  const recent = series.slice(Math.max(0, idx - 9), idx + 1).map((b) => b.sample);
-  if (!recent.length) return null;
-  const avg: Sample = {
-    t: recent[recent.length - 1].t,
-    hr: recent.reduce((a, s) => a + s.hr, 0) / recent.length,
-    rmssd: recent.reduce((a, s) => a + s.rmssd, 0) / recent.length,
-    noiseDb: recent.reduce((a, s) => a + s.noiseDb, 0) / recent.length,
-    place: recent[recent.length - 1].place,
-    context: recent[recent.length - 1].context,
-  };
-  let level = series[idx].level;
-  if (level >= OVERLOAD_LEVEL) return 0;
-  for (let m = 1; m <= horizon; m++) {
-    level = step(level, avg, p, w, 1).level;
-    if (level >= OVERLOAD_LEVEL) return m;
-  }
-  return null;
+/** Conditions of the last 10 minutes are what the forecast continues. */
+export const FORECAST_WINDOW = 10;
+/** …and at least this many of them must have been measured. */
+export const FORECAST_MIN = 3;
+
+/** Minutes with data inside the forecast window. */
+export function measuredMinutes(series: BucketPoint[], idx: number): number {
+  let m = 0;
+  for (let i = windowStart(series, idx, FORECAST_WINDOW); i <= idx; i++) if (!series[i].gap) m += series[i].dt;
+  return m;
 }
 
-/** Early warning fires when the bucket is at WARN_LEVEL, or when it is at least
+export type Forecast = { kind: 'nodata' } | { kind: 'none' } | { kind: 'minutes'; m: number };
+
+/**
+ * When the model would reach OVERLOAD_LEVEL if the conditions of the last ten
+ * minutes stayed the same. A "what if nothing changes" calculation, not a
+ * prediction of an episode.
+ */
+export function forecast(series: BucketPoint[], idx: number, p: ChildProfile, w: Weights, horizon = 90): Forecast {
+  if (idx < 0 || !series[idx]) return { kind: 'nodata' };
+  if (series[idx].level >= OVERLOAD_LEVEL) return { kind: 'minutes', m: 0 };
+  if (measuredMinutes(series, idx) < FORECAST_MIN - 1e-6) return { kind: 'nodata' };
+  const recent = series.slice(windowStart(series, idx, FORECAST_WINDOW), idx + 1);
+  const last = series[idx].sample;
+  const avg: Sample = {
+    t: last.t,
+    hr: mean(recent, (s) => s.hr),
+    rmssd: mean(recent, (s) => s.rmssd),
+    noiseDb: mean(recent, (s) => s.noiseDb),
+    place: last.place,
+    context: last.context,
+  };
+  let level = series[idx].level;
+  for (let m = 1; m <= horizon; m++) {
+    level = step(level, avg, p, w, 1).level;
+    if (level >= OVERLOAD_LEVEL) return { kind: 'minutes', m };
+  }
+  return { kind: 'none' };
+}
+
+/** Same, as a number; null when the threshold is not reached or there is too little data. */
+export function minutesToOverload(series: BucketPoint[], idx: number, p: ChildProfile, w: Weights, horizon = 90): number | null {
+  const f = forecast(series, idx, p, w, horizon);
+  return f.kind === 'minutes' ? f.m : null;
+}
+
+/** The warning fires when the bucket is at WARN_LEVEL, or when it is at least
  * 50 and the forecast reaches overload within 30 minutes. */
 export function isWarning(series: BucketPoint[], idx: number, p: ChildProfile, w: Weights): boolean {
   const level = series[idx].level;

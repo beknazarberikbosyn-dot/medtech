@@ -8,9 +8,9 @@ export function reasonText(t: Dict, factor: FactorId, f: Facts): string {
     case 'noise':
       return f.loudMinutes > 0 ? fmt(t.reasons.noise, { min: f.loudMinutes, db: f.avgLoudDb }) : t.factor.noise;
     case 'hr':
-      return fmt(t.reasons.hr, { pct: Math.max(0, f.hrPct) });
+      return fmt(t.reasons.hr, { pct: Math.max(0, f.hrPct ?? 0) });
     case 'hrv':
-      return fmt(t.reasons.hrv, { pct: Math.max(0, f.hrvPct) });
+      return fmt(t.reasons.hrv, { pct: Math.max(0, f.hrvPct ?? 0) });
     case 'sleep':
       return fmt(t.reasons.sleep, { h: f.sleepHours, n: f.sleepNorm });
     case 'context':

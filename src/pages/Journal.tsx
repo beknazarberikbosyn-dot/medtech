@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../state/store';
 import { useDay } from '../state/day';
-import { FACTORS } from '../lib/bucket';
-import { featureVector, negativeWindows, positivesFrom, retrain, type Features } from '../lib/model';
+import { cleanCalm, MAX_MOVE, MIN_CALM, MIN_EPISODES, positivesFrom, trainingStage } from '../lib/model';
 import type { Episode, HelpId, TriggerId } from '../lib/types';
 import { dateFmt, fmt } from '../i18n';
+import { Feedback } from '../components/Feedback';
 import { toast } from '../components/Toast';
+import { WeightRows } from '../components/Weights';
 
 const TRIGGERS: TriggerId[] = ['noise', 'crowd', 'light', 'sleep', 'schedule', 'hunger', 'touch', 'transition'];
 const HELPS: HelpId[] = ['quiet', 'headphones', 'pressure', 'water', 'favorite', 'leave', 'breathing'];
@@ -17,21 +18,8 @@ function localInputValue(d: Date) {
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 16);
 }
 
-/** When no sensor window exists, approximate the pre-onset features from the parent's tags. */
-function featuresFromTriggers(tr: TriggerId[]): Features {
-  const has = (x: TriggerId) => tr.includes(x);
-  return {
-    hr: 0.18,
-    hrv: 0.3,
-    noise: has('noise') ? 1.1 : 0.2,
-    context: has('crowd') || has('light') ? 0.8 : 0.1,
-    sleep: has('sleep') ? 0.28 : 0.08,
-    schedule: has('schedule') || has('transition') ? 1 : 0,
-  };
-}
-
 export default function Journal() {
-  const { t, lang, episodes, addEpisode, removeEpisode, weights, setWeights, profile, warnings, updateWarning } = useStore();
+  const { t, lang, space, episodes, addEpisode, removeEpisode, weights, versions, warnings, calm, train, restoreWeights } = useStore();
   const day = useDay();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(params.get('new') === '1');
@@ -52,7 +40,7 @@ export default function Journal() {
         if (day.facts.loudMinutes > 10) pre.push('noise');
         if (day.facts.crowd) pre.push('crowd');
         if (day.facts.bright) pre.push('light');
-        if (day.facts.sleepHours < day.facts.sleepNorm - 1) pre.push('sleep');
+        if (day.facts.sleepHours > 0 && day.facts.sleepHours < day.facts.sleepNorm - 1) pre.push('sleep');
         setTriggers(pre);
       }
       setWarned(day.warning);
@@ -62,11 +50,19 @@ export default function Journal() {
 
   const sorted = useMemo(() => [...episodes].sort((a, b) => b.start.localeCompare(a.start)), [episodes]);
 
+  const recentWarnings = useMemo(() => [...warnings].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12), [warnings]);
+  const nEp = positivesFrom(episodes).length;
+  const nCalm = cleanCalm(calm, episodes).length;
+  const stamp = (iso: string) => dateFmt(lang, new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   const save = () => {
-    const fromSensors = day.mode === 'demo' && day.series.length && day.cursor > 30;
-    const features = fromSensors ? featureVector(day.series, day.cursor, profile) : featuresFromTriggers(triggers);
+    const startMs = new Date(start).getTime();
+    // Only what the sensors measured counts for training. The parent's tags describe
+    // the episode, but turning them into sensor values would be inventing data.
+    const features = day.featuresAt(startMs);
+    const near = Math.abs(Date.now() - startMs) < 10 * 60_000;
     const ep: Episode = {
       id: `ep-${Date.now()}`,
       start: new Date(start).toISOString(),
@@ -74,26 +70,19 @@ export default function Journal() {
       triggers,
       helped,
       warned,
-      bucketAtStart: day.current ? Math.round(day.current.level) : undefined,
+      bucketAtStart: near && day.current && !day.current.gap ? Math.round(day.current.level) : undefined,
       features,
       note: note.trim() || undefined,
+      ...(space === 'demo' ? { synthetic: true } : {}),
     };
     addEpisode(ep);
 
-    // the most recent open warning within 60 min is now known to be followed by an episode
-    const startMs = new Date(start).getTime();
-    const w = [...warnings]
-      .reverse()
-      .find((x) => x.followedByEpisode === null && startMs - new Date(x.at).getTime() < 60 * 60000 && startMs >= new Date(x.at).getTime() - 5 * 60000);
-    if (w) updateWarning(w.id, { followedByEpisode: true });
-
-    // retrain the personal model
-    if (day.series.length) {
-      const res = retrain(weights, positivesFrom([...episodes, ep]), negativeWindows(day.series, profile));
-      setWeights(res.weights);
-      toast(fmt(t.journal.retrained, { n: res.samples }));
-    } else {
-      toast(t.common.saved);
+    if (space === 'demo') toast(t.common.saved);
+    else if (!features) toast(t.x.journal.noSensors);
+    else {
+      const res = train([...episodes, ep]);
+      const vars = { e: res.episodes, c: res.calm, me: MIN_EPISODES, mc: MIN_CALM };
+      toast(fmt(t.x.journal[res.status], vars));
     }
     setOpen(false);
     setParams({});
@@ -241,6 +230,25 @@ export default function Journal() {
           ) : (
             <p className="muted empty">{t.journal.empty}</p>
           )}
+
+          {recentWarnings.length > 0 && (
+            <section className="warnlog" aria-labelledby="wl-h">
+              <h2 id="wl-h" className="panel__h">
+                {t.x.journal.warnings}
+              </h2>
+              <p className="small muted">{t.x.journal.warningsLead}</p>
+              <ul>
+                {recentWarnings.map((w) => (
+                  <li key={w.id}>
+                    <p className="small num">
+                      {stamp(w.at)} · {fmt(t.x.journal.level, { n: w.level })}
+                    </p>
+                    <Feedback w={w} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <aside className="plate panel journal__model" aria-labelledby="model-h">
@@ -248,24 +256,43 @@ export default function Journal() {
             {t.journal.model}
           </h2>
           <p className="small muted">{t.journal.modelLead}</p>
-          <ul className="weights">
-            {FACTORS.map((k) => (
-              <li key={k} className="weights__row">
-                <span>{t.factor[k]}</span>
-                <span className="weights__track" aria-hidden="true">
-                  <span className="weights__mid" />
-                  <span
-                    className={`weights__bar ${weights[k] >= 1 ? 'is-up' : 'is-down'}`}
-                    style={{
-                      left: weights[k] >= 1 ? '50%' : `${50 - (1 - weights[k]) * 50}%`,
-                      width: `${Math.abs(weights[k] - 1) * 50}%`,
-                    }}
-                  />
-                </span>
-                <span className="num weights__v">{weights[k].toFixed(2)}</span>
-              </li>
-            ))}
-          </ul>
+          {space === 'demo' ? (
+            <p className="small">{t.x.journal.demoModel}</p>
+          ) : (
+            <>
+              <p className="small">
+                <strong>{t.x.journal.stage[trainingStage(nEp, nCalm)]}</strong>
+              </p>
+              <p className="small muted num">{fmt(t.x.journal.progress, { e: nEp, me: MIN_EPISODES, c: nCalm, mc: MIN_CALM })}</p>
+            </>
+          )}
+          <WeightRows weights={weights} t={t} />
+          <p className="small muted">{fmt(t.x.journal.guard, { m: MAX_MOVE })}</p>
+          {versions.length > 0 && (
+            <>
+              <h3 className="panel__h panel__h--sub">{t.x.journal.versions}</h3>
+              <ul className="versions">
+                {[...versions].reverse().map((v, i) => (
+                  <li key={v.at}>
+                    <span className="small num">{fmt(t.x.journal.version, { date: stamp(v.at), e: v.episodes, q: Math.round(v.heldOut * 100) })}</span>
+                    {i === 0 ? (
+                      <span className="tag">{t.x.journal.now}</span>
+                    ) : (
+                      <button type="button" className="btn btn--sm" onClick={() => restoreWeights(v)}>
+                        {t.x.journal.restore}
+                      </button>
+                    )}
+                  </li>
+                ))}
+                <li>
+                  <span className="small">{t.x.journal.base}</span>
+                  <button type="button" className="btn btn--sm" onClick={() => restoreWeights(null)}>
+                    {t.x.journal.restore}
+                  </button>
+                </li>
+              </ul>
+            </>
+          )}
         </aside>
       </div>
     </div>

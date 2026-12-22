@@ -17,16 +17,16 @@ Vite + React + TypeScript, static SPA (user choice). All data stays on device (l
 
 ## Product Purpose
 
-Tynysh (каз. «тыныш» — calm, quiet) tracks a child's "sensory bucket" during the day from pulse, noise and context, and warns the parent 15–30 minutes before a likely meltdown. Help usually arrives after the breakdown; Tynysh moves it before. Success: fewer meltdowns per month, and a higher share of warnings that led to a prevented episode.
+Tynysh (каз. «тыныш» — calm, quiet) tracks a child's "sensory bucket" during the day from pulse, noise and context. It assesses how sensory load changes and models when an overload threshold could be reached if current conditions stay the same. It does not claim to predict a meltdown or to warn a fixed time ahead: that has not been validated. What to measure before any such claim: recall, precision, false alarms per day, lead time, coverage (`src/lib/validate.ts`).
 
 ## Positioning
 
-Not a mood diary and not an SOS button. One signal → risk index with an explanation → concrete action. The model is personal: pulse norm and trigger weights adapt to the specific child after every logged episode. No medical device: ordinary watch + phone, no stigma.
+Not a mood diary and not an SOS button. One signal → risk index with an explanation → concrete action. The model is personal: pulse norm and trigger weights adapt to the specific child once sensors have measured at least 8 episodes and 20 calm half hours. No medical device: ordinary watch + phone, no stigma.
 
 ## Operating Context
 
 - Live dashboard with animated bucket 0–100 and a feed of the day's events.
-- Early warning at ≥70 with XAI explanation (top-3 contributing factors) + de-escalation script + nearest quiet place.
+- Warning at ≥70 with XAI explanation (top-3 contributing factors) + de-escalation script + nearest quiet place.
 - Quiet map (Astana, 20–30 points): crowd-sourced noise measurements and family tags (bright light, crowd, quiet room, working lift).
 - Non-verbal SOS card: one tap, fullscreen, KZ/RU/EN, QR with instructions for security staff, parent gets geolocation.
 - Doctor report: automatic episode log; monthly PDF with top triggers and dynamics.
@@ -35,8 +35,8 @@ Not a mood diary and not an SOS button. One signal → risk index with an explan
 
 ## Capabilities and Constraints
 
-- Bucket algorithm: accumulating formula with decay and personal weights; each factor's contribution is explained. After a logged episode, weights retrain via logistic regression.
-- All data on device (localStorage) — privacy argument for the jury.
+- Bucket algorithm: accumulating formula with decay and personal weights; each factor's contribution is explained. Weights retrain via logistic regression with a minimum amount of data, limited steps, a held-out check and saved versions.
+- All data on device (localStorage), optional PIN encryption, retention term, selective export, deletion. The demo child and the real child are stored apart.
 - Interface in Kazakh (default), Russian, English. Mobile-first layout.
 - Synthetic data must be labeled as synthetic.
 
@@ -51,7 +51,7 @@ Name: Tynysh. Tone: calm, honest, non-clinical. Not a medical device, not a diag
 
 ## Product Principles
 
-1. Warn before, not after: every screen answers "what is happening now and what do I do".
+1. Never claim more than was measured: missing data is named, not filled in. Every screen answers "what is happening now and what do I do".
 2. Explain every number: the index is never shown without its top reasons.
 3. The child's model, not the hospital average.
 4. Calm by design: the interface must not add sensory load to a stressed parent.

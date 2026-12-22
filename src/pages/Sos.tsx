@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { MapPin, Phone, X } from 'lucide-react';
 import { useStore } from '../state/store';
@@ -9,7 +9,8 @@ import type { Lang } from '../lib/types';
 type LocState = { kind: 'idle' } | { kind: 'locating' } | { kind: 'ready'; lat: number; lng: number; url: string } | { kind: 'denied' };
 
 export default function Sos() {
-  const { lang, profile, t } = useStore();
+  const { lang, sos: profile, t } = useStore();
+  const phone = profile.parentPhone.replace(/\s/g, '');
   const nav = useNavigate();
   const [cardLang, setCardLang] = useState<Lang>(lang);
   const [qr, setQr] = useState<string>('');
@@ -66,7 +67,7 @@ export default function Sos() {
             /* fall back to SMS */
           }
         }
-        window.location.href = `sms:${profile.parentPhone.replace(/\s/g, '')}?&body=${encodeURIComponent(body)}`;
+        window.location.href = `sms:${phone}?&body=${encodeURIComponent(body)}`;
       },
       () => setLoc({ kind: 'denied' }),
       { enableHighAccuracy: true, timeout: 10000 },
@@ -100,9 +101,15 @@ export default function Sos() {
 
         <div className="sos__call">
           <p>{c.sos.call[profile.parentRole]}</p>
-          <a className="sos__phone num" href={`tel:${profile.parentPhone.replace(/\s/g, '')}`}>
-            {profile.parentPhone}
-          </a>
+          {phone ? (
+            <a className="sos__phone num" href={`tel:${phone}`}>
+              {profile.parentPhone}
+            </a>
+          ) : (
+            <p className="small">
+              <Link to="/app/settings">{c.x.sosNoPhone}</Link>
+            </p>
+          )}
         </div>
 
         <div className="sos__qr">
@@ -112,10 +119,12 @@ export default function Sos() {
       </div>
 
       <div className="sos__actions">
-        <a className="btn btn--sos" href={`tel:${profile.parentPhone.replace(/\s/g, '')}`}>
-          <Phone aria-hidden="true" />
-          {t.sos.callBtn}
-        </a>
+        {phone && (
+          <a className="btn btn--sos" href={`tel:${phone}`}>
+            <Phone aria-hidden="true" />
+            {t.sos.callBtn}
+          </a>
+        )}
         <button className="btn" onClick={sendLocation} disabled={loc.kind === 'locating'}>
           <MapPin aria-hidden="true" />
           {t.sos.sendLoc}

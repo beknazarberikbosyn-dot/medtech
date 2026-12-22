@@ -15,7 +15,7 @@ async function toBase64(url: string): Promise<string> {
  * Builds the monthly doctor report as a real PDF (vector text, Cyrillic incl.
  * Kazakh letters) with jsPDF. Fonts are OFL TTFs shipped in /public/fonts/pdf.
  */
-export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile: ChildProfile): Promise<Blob> {
+export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile: ChildProfile, hideName = false): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4' });
   const [reg, bold, voice] = await Promise.all([
@@ -49,10 +49,20 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
   doc.setFont('AS', 'normal');
   doc.setFontSize(10.5);
   doc.text(`Tynysh · ${t.report.period}: ${d(r.from)} — ${d(r.to)}`, M, 25);
-  doc.text(`${t.report.patient}: ${profile.name}, ${fmt(t.today.child, { name: '', age: profile.age }).replace(/^,\s*/, '')}`, M, 31);
+  const who = [hideName ? '' : profile.name, profile.age ? fmt(t.today.child, { name: '', age: profile.age }).replace(/^,\s*/, '') : ''].filter(Boolean);
+  if (who.length) doc.text(`${t.report.patient}: ${who.join(', ')}`, M, 31);
   doc.text(`${t.report.generated}: ${d(new Date())}`, W - M, 31, { align: 'right' });
 
-  let y = 50;
+  // where the data comes from: on every page of the file, first thing after the title
+  const origin = () => {
+    doc.setFont('AS', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...(r.origin === 'demo' ? LATERITE : INK));
+  };
+  origin();
+  doc.text(doc.splitTextToSize(t.x.report.origin[r.origin], W - M * 2), M, 45);
+
+  let y = 56;
   doc.setTextColor(...INK);
 
   // metrics
@@ -60,11 +70,16 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
     [t.report.episodes, String(r.episodes.length), fmt(t.report.prev, { n: r.prevCount })],
     [t.report.avgDuration, `${Math.round(r.avgDuration)} ${t.common.min}`, fmt(t.report.prev, { n: `${Math.round(r.prevAvgDuration)} ${t.common.min}` })],
     [t.report.warnings, String(r.warnings), ''],
-    [t.report.prevented, String(r.prevented), t.report.preventedHint],
+    [t.x.report.noEpisode, String(r.noEpisodeAfter), t.x.report.noEpisodeHint],
+    [t.x.report.acted, String(r.acted), ''],
+    [t.x.report.useful, String(r.useful), ''],
+    [t.x.report.falseAlarms, String(r.falseAlarms), t.x.report.falseHint],
   ];
   const cw = (W - M * 2) / 4;
+  const top = y;
   metrics.forEach(([label, val, sub], i) => {
-    const x = M + i * cw;
+    const x = M + (i % 4) * cw;
+    y = top + Math.floor(i / 4) * 25;
     doc.setFont('AS', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(...MUTED);
@@ -78,7 +93,12 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
     doc.setTextColor(...MUTED);
     doc.text(doc.splitTextToSize(sub, cw - 4), x, y + 14);
   });
-  y += 28;
+  y += 22;
+  doc.setFontSize(8.5);
+  doc.setTextColor(...MUTED);
+  const caution = doc.splitTextToSize(t.x.report.caution, W - M * 2) as string[];
+  doc.text(caution, M, y);
+  y += caution.length * 4 + 6;
 
   // top triggers + helped
   const col = (title: string, rows: { label: string; n: number }[], x: number, color: [number, number, number]) => {
@@ -147,7 +167,11 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
   for (const e of r.episodes) {
     if (y > 270) {
       doc.addPage();
-      y = 20;
+      origin();
+      doc.text(doc.splitTextToSize(t.x.report.origin[r.origin], W - M * 2), M, 14);
+      doc.setFont('AS', 'normal');
+      doc.setTextColor(...INK);
+      y = 26;
     }
     const dt = new Date(e.start);
     doc.text(dateFmt(lang, dt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }), cols[0], y);
@@ -161,10 +185,7 @@ export async function makeReportPdf(r: ReportData, t: Dict, lang: Lang, profile:
   // footer
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  const foot = doc.splitTextToSize(
-    `${t.report.disclaimer}${r.anySynthetic ? ` ${t.common.demoData}.` : ''}`,
-    W - M * 2,
-  );
+  const foot = doc.splitTextToSize(t.report.disclaimer, W - M * 2);
   doc.text(foot, M, 285);
 
   return doc.output('blob');

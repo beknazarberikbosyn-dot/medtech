@@ -11,29 +11,34 @@ import {
   Pause,
   Play,
   SkipForward,
-  ThumbsDown,
 } from 'lucide-react';
 import { useDay } from '../state/day';
 import { useStore } from '../state/store';
 import { Vessel } from '../components/Vessel';
 import { DayCurve } from '../components/DayCurve';
 import { ContributionBars } from '../components/ContributionBars';
-import { toast } from '../components/Toast';
+import { Feedback } from '../components/Feedback';
+import { Limits } from '../components/Limits';
 import { fmt } from '../i18n';
 import { fmtTime, LOUD_DB, WARN_LEVEL } from '../lib/bucket';
 import { reasonText } from '../lib/explainText';
 import { DEMO_POSITION, nearestQuiet, SEED_PLACES } from '../lib/places';
-import type { PlaceKind } from '../lib/types';
+import type { ScenarioId } from '../lib/scenarios';
+import type { ContextTag, PlaceKind } from '../lib/types';
+
+const SCENARIOS: ScenarioId[] = ['calm', 'noisy', 'change', 'day'];
 
 export default function Today() {
-  const { t, lang, profile, userPlaces, warnings, updateWarning } = useStore();
+  const { t, lang, profile, userPlaces, warnings } = useStore();
   const day = useDay();
   const nav = useNavigate();
   const [notifyPerm, setNotifyPerm] = useState(() =>
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
   );
 
-  const quiet = useMemo(() => nearestQuiet([...SEED_PLACES, ...userPlaces], DEMO_POSITION), [userPlaces]);
+  // The seeded places are synthetic: a real child is only sent to places the family measured.
+  const demo = day.mode === 'demo';
+  const quiet = useMemo(() => nearestQuiet(demo ? [...SEED_PLACES, ...userPlaces] : userPlaces, DEMO_POSITION), [userPlaces, demo]);
   const quietLabel = quiet
     ? `${quiet.place.name[lang]}${quiet.place.note ? ` (${quiet.place.note[lang]})` : ''}`
     : '—';
@@ -50,9 +55,12 @@ export default function Today() {
       </div>
     );
   }
-  if (!day.ready || !day.current) return <p className="page-loading">{t.common.loading}</p>;
+  if (!day.ready || (demo && !day.current)) return <p className="page-loading">{t.common.loading}</p>;
 
-  const lvl = Math.round(day.current.level);
+  const cur = day.current;
+  const lvl = Math.round(cur?.level ?? 0);
+  // too little measured: no state, no reasons and no advice
+  const noData = !demo && (!cur || Boolean(cur.gap) || day.forecast.kind === 'nodata');
   // the forecast can raise a warning before the level reaches 70: show it as a warning everywhere
   const shown = day.warning && day.state !== 'overload' ? 'warning' : day.state;
   const stateLabel = t.bucket[shown];
@@ -66,12 +74,12 @@ export default function Today() {
     setNotifyPerm(p);
   };
 
-  const markFalseAlarm = () => {
-    const last = [...warnings].reverse().find((w) => w.followedByEpisode === null);
-    if (last) updateWarning(last.id, { falseAlarm: true, followedByEpisode: false });
-    toast(t.today.falseAlarmThanks);
-  };
+  // marks belong to the latest warning of the last three hours
+  const lastWarning = [...warnings].reverse().find((w) => Date.now() - new Date(w.at).getTime() < 3 * 3600_000);
+  const forecastText =
+    day.forecast.kind === 'minutes' ? fmt(t.bucket.forecast, { m: day.forecast.m }) : day.forecast.kind === 'none' ? t.bucket.noForecast : t.x.live.nodata;
 
+  const perMinute = cur && cur.dt ? cur.released / cur.dt : 0;
   const placeName = (p: PlaceKind) => t.place[p];
 
   return (
@@ -81,46 +89,49 @@ export default function Today() {
         <div className="today__now">
           <div className="today__vessel">
             <Vessel
-              level={day.current.level}
+              level={cur?.level ?? 0}
               state={shown}
-              released={day.current.released}
-              label={fmt(t.bucket.aria, { n: lvl, state: stateLabel })}
+              released={cur?.released ?? 0}
+              label={cur ? fmt(t.bucket.aria, { n: lvl, state: stateLabel }) : t.x.live.idleTitle}
             />
           </div>
 
           <div className="today__read">
             <div className="today__meta">
-              <span>{fmt(t.today.child, { name: profile.name, age: profile.age })}</span>
-              <span aria-hidden="true">·</span>
-              <span className="num">{fmtTime(day.current.t)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{placeName(day.current.sample.place)}</span>
-              {day.mode === 'demo' && <span className="tag tag--synthetic">{t.common.synthetic}</span>}
+              {profile.name && (
+                <>
+                  <span>{profile.age ? fmt(t.today.child, { name: profile.name, age: profile.age }) : profile.name}</span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
+              {cur && <span className="num">{fmtTime(cur.t)}</span>}
+              {cur && <span aria-hidden="true">·</span>}
+              {cur && <span>{placeName(cur.sample.place)}</span>}
+              {demo && <span className="tag tag--synthetic">{t.common.synthetic}</span>}
             </div>
 
             <h1 id="now-h" className="today__h">
               <span className="visually-hidden">{t.bucket.name}: </span>
               <span className="today__num num" aria-hidden="true">
-                {lvl}
+                {cur ? lvl : '—'}
               </span>
               <span className="today__state">
-                <span className={`state-dot state-dot--${shown}`} aria-hidden="true" />
-                {stateLabel}
+                {!noData && <span className={`state-dot state-dot--${shown}`} aria-hidden="true" />}
+                {!cur ? t.x.live.idleTitle : cur.gap ? t.x.quality.level.none : noData ? t.x.live.few : stateLabel}
               </span>
             </h1>
-            <p className="today__forecast">
-              {day.mode === 'demo'
-                ? day.forecast !== null
-                  ? fmt(t.bucket.forecast, { m: day.forecast })
-                  : t.bucket.noForecast
-                : t.source.liveNote}
-            </p>
+            <p className="today__forecast">{!cur ? t.x.live.idle : cur.gap ? fmt(t.x.live.gap, { n: lvl }) : forecastText}</p>
+            {!demo && day.quality && (
+              <p className="today__quality">
+                {t.x.quality.title}: <strong>{t.x.quality.level[day.quality.level]}</strong>
+              </p>
+            )}
           </div>
 
           {/* 2 · WHY */}
           <div className="today__why">
               <h2 className="today__label">{t.today.why}</h2>
-              {reasons.length && lvl >= 25 && day.facts ? (
+              {reasons.length && lvl >= 25 && !noData && day.facts ? (
                 <ol className="reasons">
                   {reasons.map((r) => (
                     <li key={r.factor}>
@@ -130,7 +141,7 @@ export default function Today() {
                   ))}
                 </ol>
               ) : (
-                <p className="today__calm">{t.today.whyCalm}</p>
+                <p className="today__calm">{noData ? t.x.live.nodata : t.today.whyCalm}</p>
               )}
           </div>
         </div>
@@ -172,6 +183,16 @@ export default function Today() {
               )}
               <span className="player__note">{t.common.demoData}</span>
             </div>
+            <div className="scenario">
+              <div className="scenario__pick" role="group" aria-label={t.x.scenario.label}>
+                {SCENARIOS.map((id) => (
+                  <button key={id} type="button" className="btn btn--outline-light btn--sm" aria-pressed={day.scenario === id} onClick={() => day.setScenario(id)}>
+                    {t.x.scenario.names[id]}
+                  </button>
+                ))}
+              </div>
+              <p className="scenario__note">{t.x.scenario.notes[day.scenario]}</p>
+            </div>
             <DayCurve
               series={day.series}
               cursor={day.cursor}
@@ -190,6 +211,7 @@ export default function Today() {
           </div>
         )}
       </section>
+      <Limits />
 
       <div className="today__ground">
         <div className="today__col today__col--a">
@@ -201,18 +223,20 @@ export default function Today() {
             </h2>
             {day.warning && <span className="tag tag--warning">{t.bucket.warning}</span>}
           </div>
+          {noData && !day.warning ? <p>{t.x.live.fewDo}</p> : (
           <ol className="script">
             {steps.map((s, i) => (
-              <li key={i}>{fmt(s, { place: quietLabel })}</li>
+              <li key={i}>{s.includes('{place}') && !quiet ? t.x.live.noPlace : fmt(s, { place: quietLabel })}</li>
             ))}
           </ol>
+          )}
           <div className="do__actions">
             {day.warning ? (
               <>
                 <button className="btn btn--primary" onClick={() => nav(`/app/map?focus=${quiet?.place.id ?? ''}`)}>
                   <Navigation aria-hidden="true" />
                   {t.today.goQuiet}
-                  {quiet && quiet.m > 30 && <span className="num">· {Math.round(quiet.m)} {t.units.m}</span>}
+                  {demo && quiet && quiet.m > 30 && <span className="num">· {Math.round(quiet.m)} {t.units.m}</span>}
                 </button>
                 <Link className="btn btn--sos" to="/sos">
                   <span className="sos-dot" aria-hidden="true" />
@@ -222,10 +246,6 @@ export default function Today() {
                   <NotebookPen aria-hidden="true" />
                   {t.today.logEpisode}
                 </Link>
-                <button className="btn btn--ghost" onClick={markFalseAlarm}>
-                  <ThumbsDown aria-hidden="true" />
-                  {t.today.falseAlarm}
-                </button>
               </>
             ) : (
               <>
@@ -239,7 +259,15 @@ export default function Today() {
               </>
             )}
           </div>
+          {lastWarning && (
+            <div className="feedback">
+              <p className="field-label">{t.x.feedback.title}</p>
+              <Feedback w={lastWarning} />
+            </div>
+          )}
         </section>
+
+        {day.quality && <QualityPanel />}
 
         {/* sources */}
         <section className="plate panel sources" aria-labelledby="src-h">
@@ -318,18 +346,36 @@ export default function Today() {
               </div>
               {day.heart.status !== 'on' && (
                 <label className="field">
-                  <span>
-                    {t.source.manualHr}: <span className="num">{day.manualHr}</span>
-                  </span>
-                  <input
-                    type="range"
-                    min={60}
-                    max={150}
-                    value={day.manualHr}
-                    onChange={(e) => day.setManualHr(Number(e.target.value))}
-                  />
+                  <span className="num">{fmt(t.x.manual.ask, { n: day.manualHr ?? t.x.manual.none })}</span>
+                  <input type="range" min={60} max={150} value={day.manualHr ?? 90} onChange={(e) => day.setManualHr(Number(e.target.value))} />
+                  <span className="small muted">{t.x.manual.note}</span>
                 </label>
               )}
+              <div className="field">
+                <span className="field-label">{t.x.context.ask}</span>
+                <div className="chips">
+                  {(['crowd', 'bright'] as ContextTag[]).map((k) => {
+                    const on = Boolean(day.context?.includes(k));
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        className="chip"
+                        aria-pressed={on}
+                        onClick={() => day.setContext(on ? (day.context ?? []).filter((x) => x !== k) : [...(day.context ?? []), k])}
+                      >
+                        {t.x.context[k]}
+                      </button>
+                    );
+                  })}
+                  <button type="button" className="chip" aria-pressed={day.context?.length === 0} onClick={() => day.setContext([])}>
+                    {t.x.context.plain}
+                  </button>
+                </div>
+              </div>
+              <p className="small muted">
+                {t.source.liveNote} {t.x.live.noise} {t.x.live.background}
+              </p>
             </div>
           )}
 
@@ -349,7 +395,7 @@ export default function Today() {
           </h2>
           {day.reasons.length ? <ContributionBars items={day.reasons} t={t} /> : <p className="muted">{t.today.whyCalm}</p>}
           <p className="panel__foot small muted num">
-            {fmt(t.bucket.released, { n: day.current.released.toFixed(1).replace('.', lang === 'en' ? '.' : ',') })}
+            {fmt(t.bucket.released, { n: perMinute.toFixed(1).replace('.', lang === 'en' ? '.' : ',') })}
           </p>
         </section>
 
@@ -404,7 +450,7 @@ function buildEvents(
     if (i === 0 || series[i - 1].sample.place !== s.place) {
       // average noise over the next 10 minutes describes the place better than one reading
       const win = series.slice(i, Math.min(series.length, i + 10));
-      const db = Math.round(win.reduce((a, b) => a + b.sample.noiseDb, 0) / win.length);
+      const db = Math.round(win.reduce((a, b) => a + (b.sample.noiseDb ?? 0), 0) / win.length);
       out.push({ t: s.t, kind: 'place', place: s.place, db });
     }
     if (series[i].level > peak.level) peak = { i, level: series[i].level };
@@ -414,4 +460,32 @@ function buildEvents(
   if (peak.i >= 0 && peak.level >= WARN_LEVEL && cursor - peak.i > 3)
     out.push({ t: series[peak.i].t, kind: 'peak', level: Math.round(peak.level) });
   return out.sort((a, b) => b.t - a.t);
+}
+
+/** Which signals the estimate is built on. Missing ones are named, never filled in. */
+function QualityPanel() {
+  const { t, profile } = useStore();
+  const { quality: q } = useDay();
+  if (!q) return null;
+  const x = t.x.quality;
+  return (
+    <section className="plate panel" aria-labelledby="q-h">
+      <h2 id="q-h" className="panel__h">
+        {x.title}: {x.level[q.level]}
+      </h2>
+      <dl className="quality">
+        {(['hr', 'hrv', 'noise', 'context'] as const).map((k) => (
+          <div key={k} className={`quality__row quality__row--${q[k] === 'ok' ? 'ok' : q[k] === 'manual' ? 'part' : 'off'}`}>
+            <dt>{x[k]}</dt>
+            <dd>{(k === 'context' && x.contextStatus[q[k]]) || x.status[q[k]]}</dd>
+          </div>
+        ))}
+      </dl>
+      {(!profile.hrNorm || !profile.rmssdNorm) && (
+        <p className="small muted">
+          <Link to="/app/settings">{t.x.live.setNorms}</Link>
+        </p>
+      )}
+    </section>
+  );
 }

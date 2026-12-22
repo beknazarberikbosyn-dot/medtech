@@ -19,17 +19,19 @@ const W = 1000;
 export function DayCurve({ series, cursor, crossings, onScrub, label, onCloth, height = 120 }: Props) {
   const H = height;
   const pad = 6;
+  // x follows the clock, not the number of points: live points are not evenly spaced
+  const t0 = series[0]?.t ?? 0;
+  const span = Math.max(1e-6, (series[series.length - 1]?.t ?? 1) - t0);
+  const xAt = (i: number) => (((series[i]?.t ?? t0) - t0) / span) * W;
   const path = useMemo(() => {
     if (series.length < 2) return { area: '', line: '' };
-    const step = W / (series.length - 1);
-    const pts = series.map((b, i) => [i * step, pad + (1 - b.level / 100) * (H - pad * 2)] as const);
+    const pts = series.map((b) => [((b.t - t0) / span) * W, pad + (1 - b.level / 100) * (H - pad * 2)] as const);
     const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
     return { line, area: `${line} L${W} ${H} L0 ${H} Z` };
-  }, [series, H]);
+  }, [series, H, t0, span]);
 
   if (series.length < 2) return null;
-  const step = W / (series.length - 1);
-  const cx = cursor * step;
+  const cx = xAt(cursor);
   const wy = pad + (1 - WARN_LEVEL / 100) * (H - pad * 2);
   const hours = [];
   for (let h = Math.ceil(series[0].t / 60); h * 60 <= series[series.length - 1].t; h += 2) hours.push(h);
@@ -47,14 +49,14 @@ export function DayCurve({ series, cursor, crossings, onScrub, label, onCloth, h
         <path className="curve__line" d={path.line} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} vectorEffect="non-scaling-stroke" />
         <path className="curve__warn" d={`M0 ${wy} H${W}`} vectorEffect="non-scaling-stroke" />
         {crossings.map((i) => (
-          <circle key={i} className="curve__dot" cx={i * step} cy={wy} r="5" vectorEffect="non-scaling-stroke" />
+          <circle key={i} className="curve__dot" cx={xAt(i)} cy={wy} r="5" vectorEffect="non-scaling-stroke" />
         ))}
         <path className="curve__cursor" d={`M${cx} 0 V${H}`} vectorEffect="non-scaling-stroke" />
         {hours.map((h) => {
           const i = series.findIndex((b) => b.t >= h * 60);
           return (
-            <text key={h} className="curve__hour" x={i * step} y={H + 17} textAnchor="middle">
-              {String(h).padStart(2, '0')}
+            <text key={h} className="curve__hour" x={xAt(i)} y={H + 17} textAnchor="middle">
+              {String(h % 24).padStart(2, '0')}
             </text>
           );
         })}

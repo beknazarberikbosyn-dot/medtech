@@ -1,44 +1,18 @@
 import { useStore } from '../state/store';
-import { DEFAULT_WEIGHTS, FACTORS } from '../lib/bucket';
+import { WeightRows } from '../components/Weights';
+import { PrivacyPanel } from '../components/PrivacyPanel';
 import { LangSwitch } from '../components/LangSwitch';
 import { toast } from '../components/Toast';
-import type { ChildProfile } from '../lib/types';
+import { useEffect, useState } from 'react';
 
 export default function Settings() {
   const s = useStore();
   const { t, profile, setProfile } = s;
 
-  const num = (k: keyof ChildProfile, min: number, max: number, step = 1) => (
-    <input
-      className="input num"
-      type="number"
-      min={min}
-      max={max}
-      step={step}
-      value={profile[k] as number}
-      onChange={(e) => {
-        const v = Number(e.target.value);
-        if (!Number.isNaN(v)) setProfile({ [k]: Math.max(min, Math.min(max, v)) } as Partial<ChildProfile>);
-      }}
-    />
+  const now = s.profileNow;
+  const num = (k: 'age' | 'hrNorm' | 'rmssdNorm' | 'sleepNorm' | 'sleepLastNight', min: number, max: number, step = 1) => (
+    <NumField value={k === 'sleepLastNight' ? now[k] : profile[k]} min={min} max={max} step={step} empty={t.x.settings.notSet} onChange={(v) => setProfile({ [k]: v })} />
   );
-
-  const exportJson = () => {
-    const data = {
-      profile: s.profile,
-      weights: s.weights,
-      episodes: s.episodes,
-      warnings: s.warnings,
-      userPlaces: s.userPlaces,
-      exportedAt: new Date().toISOString(),
-    };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'tynysh-data.json';
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-  };
 
   return (
     <div className="page page--narrow settings">
@@ -75,9 +49,14 @@ export default function Settings() {
           </label>
         </div>
         <label className="check">
-          <input type="checkbox" checked={profile.unusualSchedule} onChange={(e) => setProfile({ unusualSchedule: e.target.checked })} />
+          <input type="checkbox" checked={now.unusualSchedule} onChange={(e) => setProfile({ unusualSchedule: e.target.checked })} />
           {t.settings.unusual}
         </label>
+        {s.space === 'real' && (
+          <p className="small muted">
+            {t.x.settings.dayFacts} {t.x.settings.normsHint}
+          </p>
+        )}
       </section>
 
       <section className="plate panel" aria-labelledby="s-parent">
@@ -116,32 +95,15 @@ export default function Settings() {
         <h2 id="s-w" className="panel__h">
           {t.settings.weights}
         </h2>
-        <ul className="weights">
-          {FACTORS.map((k) => (
-            <li key={k} className="weights__row">
-              <span>{t.factor[k]}</span>
-              <span className="weights__track" aria-hidden="true">
-                <span className="weights__mid" />
-                <span
-                  className={`weights__bar ${s.weights[k] >= 1 ? 'is-up' : 'is-down'}`}
-                  style={{
-                    left: s.weights[k] >= 1 ? '50%' : `${50 - (1 - s.weights[k]) * 50}%`,
-                    width: `${Math.abs(s.weights[k] - 1) * 50}%`,
-                  }}
-                />
-              </span>
-              <span className="num weights__v">{s.weights[k].toFixed(2)}</span>
-            </li>
-          ))}
-        </ul>
+        <WeightRows weights={s.weights} t={t} />
         <button
           className="btn btn--sm"
           onClick={() => {
-            s.setWeights(DEFAULT_WEIGHTS, true);
+            s.restoreWeights(null);
             toast(t.common.saved);
           }}
         >
-          {t.settings.resetWeights}
+          {t.x.journal.base}: {t.x.journal.restore}
         </button>
       </section>
 
@@ -149,28 +111,50 @@ export default function Settings() {
         <h2 id="s-data" className="panel__h">
           {t.settings.data}
         </h2>
-        <p className="small muted">{t.settings.dataLead}</p>
         <div className="field">
           <span className="field-label">{t.lang.label}</span>
           <LangSwitch />
         </div>
-        <div className="row-actions">
-          <button className="btn" onClick={exportJson}>
-            {t.settings.export}
-          </button>
-          <button
-            className="btn btn--ghost"
-            onClick={() => {
-              if (window.confirm(t.settings.confirmReset)) {
-                s.reset();
+        {s.space === 'demo' && (
+          <div className="row-actions">
+            <button
+              className="btn btn--ghost"
+              onClick={() => {
+                s.resetDemo();
                 toast(t.common.saved);
-              }
-            }}
-          >
-            {t.settings.reset}
-          </button>
-        </div>
+              }}
+            >
+              {t.x.settings.resetDemo}
+            </button>
+          </div>
+        )}
       </section>
+
+      <PrivacyPanel />
     </div>
+  );
+}
+
+/** Keeps what is being typed and saves only a whole valid number. Empty = "not set" (0). */
+function NumField(p: { value: number; min: number; max: number; step: number; empty: string; onChange: (v: number) => void }) {
+  const [text, setText] = useState(p.value ? String(p.value) : '');
+  useEffect(() => setText(p.value ? String(p.value) : ''), [p.value]);
+  return (
+    <input
+      className="input num"
+      type="number"
+      min={p.min}
+      max={p.max}
+      step={p.step}
+      value={text}
+      placeholder={p.empty}
+      onChange={(e) => {
+        setText(e.target.value);
+        const v = Number(e.target.value);
+        if (e.target.value === '') p.onChange(0);
+        else if (v >= p.min && v <= p.max) p.onChange(v);
+      }}
+      onBlur={() => setText(p.value ? String(p.value) : '')}
+    />
   );
 }

@@ -14,6 +14,20 @@ export const DEFAULT_PROFILE: ChildProfile = {
   parentRole: 'mom',
 };
 
+/** The real profile starts empty: no demo name, no demo norms. */
+export const EMPTY_PROFILE: ChildProfile = {
+  name: '',
+  age: 0,
+  hrNorm: 0,
+  rmssdNorm: 0,
+  sleepNorm: 0,
+  sleepLastNight: 0,
+  unusualSchedule: false,
+  parentName: '',
+  parentPhone: '',
+  parentRole: 'parent',
+};
+
 export function parseDayCsv(text: string): Sample[] {
   const lines = text.trim().split(/\r?\n/);
   const out: Sample[] = [];

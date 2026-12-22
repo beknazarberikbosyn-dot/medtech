@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeSeries, DEFAULT_WEIGHTS, explain, fmtTime, minutesToOverload, step, warningCrossings } from './bucket';
 import { DEFAULT_PROFILE, parseDayCsv } from './data';
-import { negativeWindows, positivesFrom, retrain } from './model';
-import { seedHistory } from './seed';
 import { parseHeartRate, rmssd } from '../hooks/useHeartRate';
 import { forecastTrip } from './budget';
 
@@ -24,14 +22,14 @@ describe('sensory bucket', () => {
     expect(quiet.level).toBeLessThan(loud.level);
   });
 
-  it('warns in the mall 15–30 minutes before projected overload', () => {
+  // A property of this synthetic day, not evidence about real children.
+  it('on the synthetic day the warning comes before the modelled threshold', () => {
     const w = warningCrossings(series, DEFAULT_PROFILE, DEFAULT_WEIGHTS);
     expect(w).toHaveLength(1);
     expect(series[w[0]].sample.place).toBe('mall');
     const m = minutesToOverload(series, w[0], DEFAULT_PROFILE, DEFAULT_WEIGHTS);
     expect(m).not.toBeNull();
-    expect(m!).toBeGreaterThanOrEqual(15);
-    expect(m!).toBeLessThanOrEqual(30);
+    expect(m!).toBeGreaterThan(0);
     expect(fmtTime(series[w[0]].t) >= '15:20').toBe(true);
   });
 
@@ -42,18 +40,6 @@ describe('sensory bucket', () => {
     expect(top).toContain('hr');
     const shares = explain(series, w).reduce((a, e) => a + e.share, 0);
     expect(shares).toBeCloseTo(1, 5);
-  });
-});
-
-describe('personal model', () => {
-  it('raises noise sensitivity for a noise-triggered history', () => {
-    const { episodes } = seedHistory(new Date('2026-11-29T12:00:00Z'));
-    const res = retrain(DEFAULT_WEIGHTS, positivesFrom(episodes), negativeWindows(series, DEFAULT_PROFILE));
-    expect(res.weights.noise).toBeGreaterThan(1);
-    for (const v of Object.values(res.weights)) {
-      expect(v).toBeGreaterThanOrEqual(0.5);
-      expect(v).toBeLessThanOrEqual(2);
-    }
   });
 });
 

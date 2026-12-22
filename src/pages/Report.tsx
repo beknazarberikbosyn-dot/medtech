@@ -3,12 +3,17 @@ import { Download } from 'lucide-react';
 import { useStore } from '../state/store';
 import { buildReport } from '../lib/report';
 import { makeReportPdf } from '../lib/pdf';
+import { NEED_DAYS, NEED_EPISODES, validate } from '../lib/validate';
 import { dateFmt, fmt } from '../i18n';
 import { toast } from '../components/Toast';
 
+const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
+
 export default function Report() {
-  const { t, lang, episodes, warnings, profile } = useStore();
-  const r = useMemo(() => buildReport(episodes, warnings), [episodes, warnings]);
+  const { t, lang, space, episodes, warnings, measured, profile } = useStore();
+  const r = useMemo(() => buildReport(episodes, warnings, space), [episodes, warnings, space]);
+  const v = useMemo(() => validate(episodes, warnings, measured), [episodes, warnings, measured]);
+  const [hideName, setHideName] = useState(false);
   const [busy, setBusy] = useState(false);
   const maxW = Math.max(1, ...r.weeks.map((w) => w.n));
   const maxT = Math.max(1, ...r.topTriggers.map((x) => x.n));
@@ -17,7 +22,7 @@ export default function Report() {
   const download = async () => {
     setBusy(true);
     try {
-      const blob = await makeReportPdf(r, t, lang, profile);
+      const blob = await makeReportPdf(r, t, lang, profile, hideName);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -41,20 +46,23 @@ export default function Report() {
         <div>
           <h1 className="page-h">{t.report.title}</h1>
           <p className="muted num">
-            {t.report.period}: {d(r.from)} — {d(r.to)} · {profile.name}
-            {r.anySynthetic && (
-              <>
-                {' '}
-                <span className="tag tag--synthetic">{t.common.synthetic}</span>
-              </>
-            )}
+            {t.report.period}: {d(r.from)} — {d(r.to)}
+            {profile.name && ` · ${profile.name}`}
           </p>
         </div>
-        <button className="btn btn--primary" onClick={download} disabled={busy}>
-          <Download aria-hidden="true" />
-          {busy ? t.report.preparing : t.report.download}
-        </button>
+        <div className="report__dl">
+          <button className="btn btn--primary" onClick={download} disabled={busy}>
+            <Download aria-hidden="true" />
+            {busy ? t.report.preparing : t.report.download}
+          </button>
+          <label className="check small">
+            <input type="checkbox" checked={hideName} onChange={(e) => setHideName(e.target.checked)} />
+            {t.x.report.hideName}
+          </label>
+        </div>
       </div>
+      <p className={`origin origin--${r.origin}`}>{t.x.report.origin[r.origin]}</p>
+      {!r.episodes.length && !r.warnings && <p className="muted">{t.x.report.empty}</p>}
 
       <dl className="metrics">
         <div className="metric">
@@ -74,12 +82,26 @@ export default function Report() {
           <dt>{t.report.warnings}</dt>
           <dd className="num">{r.warnings}</dd>
         </div>
-        <div className="metric metric--calm">
-          <dt>{t.report.prevented}</dt>
-          <dd className="num">{r.prevented}</dd>
-          <p className="small muted">{t.report.preventedHint}</p>
+        <div className="metric">
+          <dt>{t.x.report.noEpisode}</dt>
+          <dd className="num">{r.noEpisodeAfter}</dd>
+          <p className="small muted">{t.x.report.noEpisodeHint}</p>
+        </div>
+        <div className="metric">
+          <dt>{t.x.report.acted}</dt>
+          <dd className="num">{r.acted}</dd>
+        </div>
+        <div className="metric">
+          <dt>{t.x.report.useful}</dt>
+          <dd className="num">{r.useful}</dd>
+        </div>
+        <div className="metric">
+          <dt>{t.x.report.falseAlarms}</dt>
+          <dd className="num">{r.falseAlarms}</dd>
+          <p className="small muted">{t.x.report.falseHint}</p>
         </div>
       </dl>
+      <p className="small muted">{t.x.report.caution}</p>
 
       <div className="report__grid">
         <section className="plate panel" aria-labelledby="wk-h">
@@ -126,6 +148,35 @@ export default function Report() {
           </ul>
         </section>
       </div>
+
+      <section className="plate panel" aria-labelledby="val-h">
+        <h2 id="val-h" className="panel__h">
+          {t.x.report.check}
+        </h2>
+        <p className="small">{fmt(t.x.report.checkLead, { ne: NEED_EPISODES, nd: NEED_DAYS })}</p>
+        {space === 'demo' ? (
+          <p className="small muted">{t.x.report.checkDemo}</p>
+        ) : v.enough ? (
+          <dl className="quality">
+            {(
+              [
+                [t.x.report.recall, pct(v.recall)],
+                [t.x.report.precision, pct(v.precision)],
+                [t.x.report.falsePerDay, v.falsePerDay === null ? '—' : v.falsePerDay.toFixed(1)],
+                [t.x.report.lead, v.leadTime === null ? '—' : String(Math.round(v.leadTime))],
+                [t.x.report.coverage, pct(v.coverage)],
+              ] as const
+            ).map(([k, val]) => (
+              <div key={k} className="quality__row">
+                <dt>{k}</dt>
+                <dd className="num">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="small muted num">{fmt(t.x.report.checkNow, { e: v.episodes, d: v.days })}</p>
+        )}
+      </section>
 
       <section className="plate panel" aria-labelledby="log-h">
         <h2 id="log-h" className="panel__h">

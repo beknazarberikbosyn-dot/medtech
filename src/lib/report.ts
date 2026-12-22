@@ -1,4 +1,5 @@
-import type { Episode, HelpId, TriggerId, WarningRecord } from './types';
+import type { Episode, HelpId, SpaceId, TriggerId, WarningRecord } from './types';
+import { episodeAfter, HORIZON_MIN } from './validate';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -10,15 +11,22 @@ export interface ReportData {
   avgDuration: number;
   prevAvgDuration: number;
   warnings: number;
-  prevented: number;
+  /**
+   * Four separate facts, none of them called "prevented": without a comparison
+   * nobody knows what would have happened without the warning.
+   */
+  noEpisodeAfter: number;
+  acted: number;
+  useful: number;
   falseAlarms: number;
   topTriggers: { id: TriggerId; n: number }[];
   helped: { id: HelpId; n: number }[];
   weeks: { label: number; n: number; current: boolean }[];
-  anySynthetic: boolean;
+  /** where the records come from: printed in the PDF */
+  origin: SpaceId;
 }
 
-export function buildReport(episodes: Episode[], warnings: WarningRecord[], now = new Date()): ReportData {
+export function buildReport(episodes: Episode[], warnings: WarningRecord[], origin: SpaceId, now = new Date()): ReportData {
   const to = now;
   const from = new Date(now.getTime() - 30 * DAY);
   const prevFrom = new Date(now.getTime() - 60 * DAY);
@@ -52,11 +60,16 @@ export function buildReport(episodes: Episode[], warnings: WarningRecord[], now 
     avgDuration: avg(cur),
     prevAvgDuration: avg(prev),
     warnings: ws.length,
-    prevented: ws.filter((w) => w.followedByEpisode === false && !w.falseAlarm).length,
+    // only warnings whose hour has passed; confirmed false alarms are counted apart
+    noEpisodeAfter: ws.filter(
+      (w) => !w.falseAlarm && now.getTime() - new Date(w.at).getTime() > HORIZON_MIN * 60_000 && !episodeAfter(w, episodes),
+    ).length,
+    acted: ws.filter((w) => w.acted).length,
+    useful: ws.filter((w) => w.useful).length,
     falseAlarms: ws.filter((w) => w.falseAlarm).length,
     topTriggers: count(cur.flatMap((e) => e.triggers)),
     helped: count(cur.flatMap((e) => e.helped)),
     weeks,
-    anySynthetic: cur.some((e) => e.synthetic) || ws.some((w) => w.synthetic),
+    origin,
   };
 }
