@@ -17,6 +17,8 @@ try {
     await page.waitForFunction(() => document.body.innerText.trim().length > 30, null, {timeout:12000});
     await page.evaluate(() => document.fonts.ready.then(()=>true));
     console.log(path, await page.title(), await page.evaluate(()=>document.documentElement.scrollWidth));
+    const overflow = await page.evaluate(()=>Array.from(document.querySelectorAll("body *")).filter(el=>el.getBoundingClientRect().right>321).slice(0,10).map(el=>el.tagName+"."+el.getAttribute("class")));
+    if (overflow.length) console.log("Layout check",overflow);
     if (process.env.DEMO) await page.waitForTimeout(5000);
   }
   
