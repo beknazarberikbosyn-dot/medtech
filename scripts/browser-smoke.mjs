@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
-const browser = await chromium.launch();
+const browser = await chromium.launch({channel:"chrome",headless:!process.env.DEMO});
 try {
   const page = await browser.newPage({ viewport: {width: 320, height: 720}, reducedMotion: 'reduce' });
   const errors = [];
