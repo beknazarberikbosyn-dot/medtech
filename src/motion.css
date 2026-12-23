@@ -1,0 +1,43 @@
+/* Route snapshots and a mount fallback for history and older browsers. */
+@keyframes arrive {
+  from { opacity: .35; transform: translateY(6px); }
+}
+@keyframes settle {
+  from { opacity: .62; transform: translateY(5px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation-duration: 140ms; }
+  ::view-transition-new(root) { animation: arrive 230ms ease-out; }
+  main > :first-child { animation: arrive 200ms ease-out; }
+  :root:active-view-transition main > :first-child { animation: none; }
+
+  @supports (animation-timeline: view()) {
+    .metrics, .sources, .help__steps {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 25%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+.curve__sample { fill: var(--ink); stroke: var(--on-cloth); stroke-width: 2; }
+.curve--cloth .curve__sample { fill: var(--on-cloth); stroke: var(--indigo-900); }
+.curve:has(.curve__range:focus-visible) .curve__sample { r: 6px; }
+@media (hover: hover) and (pointer: fine) {
+  .curve:has(.curve__range:hover) .curve__sample { r: 6px; }
+  .chip:hover, .seg button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+}
+@keyframes unfold { from { clip-path: inset(0 100% 0 0); } }
+@keyframes wash { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .vessel, .eprow, .budget__recs { animation: settle 360ms var(--ease-out); }
+  .curve__trace, .bc__line, .hbars__fill { animation: unfold 650ms var(--ease-out); }
+  .curve__area { animation: wash 520ms 80ms backwards; }
+  .curve__sample { transition: r 150ms var(--ease-out); }
+  .seg button:active, .chip:active { scale: .98; }
+}

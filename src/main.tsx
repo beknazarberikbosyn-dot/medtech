@@ -13,6 +13,7 @@ import './styles/shell.css';
 import './styles/viz.css';
 import './styles/pages.css';
 import App from './App';
+import "./motion.css";
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

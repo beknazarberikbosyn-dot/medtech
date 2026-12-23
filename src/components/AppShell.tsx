@@ -34,19 +34,19 @@ export function AppShell() {
       </a>
 
       <aside className="rail" aria-label={t.nav.menu}>
-        <Link to="/" className="rail__logo" aria-label={t.nav.landing}>
+        <Link viewTransition to="/" className="rail__logo" aria-label={t.nav.landing}>
           <Logo />
         </Link>
         <nav className="rail__nav">
           {nav.map(({ to, end, icon: Icon, label }) => (
-            <NavLink key={to} to={to} end={end} className="rail__link">
+            <NavLink viewTransition key={to} to={to} end={end} className="rail__link">
               <Icon aria-hidden="true" strokeWidth={1.75} />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
         <div className="rail__foot">
-          <Link to="/sos" className="btn btn--sos btn--block rail__sos">
+          <Link viewTransition to="/sos" className="btn btn--sos btn--block rail__sos">
             <span className="sos-dot" aria-hidden="true" />
             {t.nav.sos}
           </Link>
@@ -55,15 +55,15 @@ export function AppShell() {
       </aside>
 
       <header className="topbar">
-        <Link to="/" aria-label={t.nav.landing}>
+        <Link viewTransition to="/" aria-label={t.nav.landing}>
           <Logo />
         </Link>
         <div className="topbar__end">
           <LangSwitch compact />
-          <NavLink to="/app/budget" className="iconbtn" aria-label={t.nav.budget}>
+          <NavLink viewTransition to="/app/budget" className="iconbtn" aria-label={t.nav.budget}>
             <CalendarClock strokeWidth={1.75} />
           </NavLink>
-          <NavLink to="/app/settings" className="iconbtn" aria-label={t.nav.settings}>
+          <NavLink viewTransition to="/app/settings" className="iconbtn" aria-label={t.nav.settings}>
             <Settings2 strokeWidth={1.75} />
           </NavLink>
         </div>
@@ -76,16 +76,16 @@ export function AppShell() {
 
       <nav className="tabbar" aria-label={t.nav.menu}>
         {nav.slice(0, 2).map(({ to, end, icon: Icon, label }) => (
-          <NavLink key={to} to={to} end={end} className="tabbar__link">
+          <NavLink viewTransition key={to} to={to} end={end} className="tabbar__link">
             <Icon aria-hidden="true" strokeWidth={1.75} />
             <span>{label}</span>
           </NavLink>
         ))}
-        <Link to="/sos" className="tabbar__sos" aria-label={t.nav.sos}>
+        <Link viewTransition to="/sos" className="tabbar__sos" aria-label={t.nav.sos}>
           <span>SOS</span>
         </Link>
         {nav.slice(2, 4).map(({ to, icon: Icon, label }) => (
-          <NavLink key={to} to={to} className="tabbar__link">
+          <NavLink viewTransition key={to} to={to} className="tabbar__link">
             <Icon aria-hidden="true" strokeWidth={1.75} />
             <span>{label}</span>
           </NavLink>

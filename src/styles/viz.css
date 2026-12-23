@@ -68,8 +68,8 @@
   stroke: var(--on-cloth-2);
   stroke-width: 2.4;
   stroke-linecap: round;
-  opacity: 0;
-  animation: heat var(--heat-dur, 2.4s) var(--ease-out) infinite;
+  opacity: .55;
+  animation: heat var(--heat-dur, 2.4s) var(--ease-out) 2;
 }
 @keyframes heat {
   0% {

@@ -46,12 +46,19 @@ export function DayCurve({ series, cursor, crossings, onScrub, label, onCloth, h
         </defs>
         <path className="curve__area curve__area--future" d={path.area} />
         <path className="curve__area" d={path.area} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} />
-        <path className="curve__line" d={path.line} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} vectorEffect="non-scaling-stroke" />
+        <g className="curve__trace">
+          <path className="curve__line" d={path.line} clipPath={`url(#past-${onCloth ? 'c' : 'g'})`} vectorEffect="non-scaling-stroke" />
+        </g>
         <path className="curve__warn" d={`M0 ${wy} H${W}`} vectorEffect="non-scaling-stroke" />
         {crossings.map((i) => (
           <circle key={i} className="curve__dot" cx={xAt(i)} cy={wy} r="5" vectorEffect="non-scaling-stroke" />
         ))}
         <path className="curve__cursor" d={`M${cx} 0 V${H}`} vectorEffect="non-scaling-stroke" />
+        {series[cursor] && (
+          <circle className="curve__sample" cx={cx} r="4"
+            cy={pad + (1 - series[cursor].level / 100) * (H - pad * 2)}
+            vectorEffect="non-scaling-stroke" />
+        )}
         {hours.map((h) => {
           const i = series.findIndex((b) => b.t >= h * 60);
           return (
@@ -70,7 +77,7 @@ export function DayCurve({ series, cursor, crossings, onScrub, label, onCloth, h
           value={cursor}
           onChange={(e) => onScrub(Number(e.target.value))}
           aria-label={label}
-          aria-valuetext={fmtTime(series[cursor]?.t ?? 0)}
+          aria-valuetext={`${fmtTime(series[cursor]?.t ?? 0)} · ${Math.round(series[cursor]?.level ?? 0)}/100`}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { createHashRouter, RouterProvider, Navigate, Route, Routes } from 'react-router-dom';
 import { StoreProvider, useStore } from './state/store';
 import { DayProvider } from './state/day';
 import { AppShell } from './components/AppShell';
@@ -24,26 +24,34 @@ export default function App() {
   return (
     <StoreProvider>
       <DayProvider>
-        <HashRouter>
-          <Suspense fallback={<Loading />}>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/sos" element={<Sos />} />
-              <Route path="/help" element={<Help />} />
-              <Route path="/app" element={<AppShell />}>
-                <Route index element={<Today />} />
-                <Route path="map" element={<MapPage />} />
-                <Route path="journal" element={<Journal />} />
-                <Route path="report" element={<Report />} />
-                <Route path="budget" element={<Budget />} />
-                <Route path="settings" element={<Settings />} />
-              </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-          <Toaster />
-        </HashRouter>
+        <RouterProvider router={router} />
       </DayProvider>
     </StoreProvider>
+  );
+}
+
+const router = createHashRouter([{ path: "*", element: <Screens /> }]);
+
+function Screens() {
+  return (
+    <>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/sos" element={<Sos />} />
+          <Route path="/help" element={<Help />} />
+          <Route path="/app" element={<AppShell />}>
+            <Route index element={<Today />} />
+            <Route path="map" element={<MapPage />} />
+            <Route path="journal" element={<Journal />} />
+            <Route path="report" element={<Report />} />
+            <Route path="budget" element={<Budget />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      <Toaster />
+    </>
   );
 }

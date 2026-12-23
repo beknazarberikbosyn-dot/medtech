@@ -96,7 +96,7 @@ export default function Landing() {
           <Logo sub={t.brand.meaning} />
           <div className="landing__bar-end">
             <LangSwitch compact />
-            <Link to="/app" className="btn btn--light btn--sm">
+            <Link viewTransition to="/app" className="btn btn--light btn--sm">
               {t.landing.ctaDemo}
             </Link>
           </div>
@@ -109,11 +109,11 @@ export default function Landing() {
             </h1>
             <p className="hero__lead">{t.landing.lead}</p>
             <div className="hero__cta">
-              <Link to="/app" className="btn btn--light">
+              <Link viewTransition to="/app" className="btn btn--light">
                 {t.landing.ctaDemo}
                 <ArrowRight aria-hidden="true" />
               </Link>
-              <Link to="/sos" className="btn btn--outline-light">
+              <Link viewTransition to="/sos" className="btn btn--outline-light">
                 <span className="sos-dot" aria-hidden="true" />
                 {t.landing.ctaSos}
               </Link>
@@ -190,7 +190,7 @@ export default function Landing() {
             {t.landing.toolsTitle}
           </h2>
           <div className="tools__grid">
-            <Link to="/sos" className="tools__sos" aria-label={t.landing.sosT}>
+            <Link viewTransition to="/sos" className="tools__sos" aria-label={t.landing.sosT}>
               <div className="sos-mini" aria-hidden="true">
                 <div className="sos-mini__band">SOS</div>
                 <p className="sos-mini__l">{t.sos.lines[0]}</p>
@@ -208,7 +208,7 @@ export default function Landing() {
             </Link>
             <ul className="tools__list">
               <li>
-                <Link to="/app/map" className="tool-row">
+                <Link viewTransition to="/app/map" className="tool-row">
                   <MapIcon aria-hidden="true" strokeWidth={1.6} />
                   <div>
                     <h3>{t.landing.mapT}</h3>
@@ -218,7 +218,7 @@ export default function Landing() {
                 </Link>
               </li>
               <li>
-                <Link to="/app/report" className="tool-row">
+                <Link viewTransition to="/app/report" className="tool-row">
                   <FileText aria-hidden="true" strokeWidth={1.6} />
                   <div>
                     <h3>{t.landing.reportT}</h3>
@@ -228,7 +228,7 @@ export default function Landing() {
                 </Link>
               </li>
               <li>
-                <Link to="/app/budget" className="tool-row">
+                <Link viewTransition to="/app/budget" className="tool-row">
                   <CalendarClock aria-hidden="true" strokeWidth={1.6} />
                   <div>
                     <h3>{t.landing.budgetT}</h3>
