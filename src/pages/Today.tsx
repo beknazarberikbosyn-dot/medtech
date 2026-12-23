@@ -278,7 +278,7 @@ export default function Today() {
           {day.series.slice(Math.max(0,day.series.length-1-offset)).slice(0,1).map(b=>
             <output key={b.t}>{fmtTime(b.t)} · {b.gap ? t.x.quality.level.none :
               [Math.round(b.level)+'/100', (b.sample.hr ?? '—')+' bpm', (b.sample.noiseDb ?? '—')+' dB'].join(' · ')}</output>)}
-        </details>
+        </details>}
 
         {/* sources */}
         <section className="plate panel sources" aria-labelledby="src-h">
