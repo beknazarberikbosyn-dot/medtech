@@ -190,7 +190,9 @@ export function facts(series: BucketPoint[], idx: number, p: ChildProfile, minut
       loudSum += db * series[i].dt;
     }
   }
-  const recent = series.slice(windowStart(series, idx, FORECAST_WINDOW), idx + 1);
+  let start = windowStart(series, idx, FORECAST_WINDOW);
+  for (let i = idx; i >= start; i--) if (series[i].gap) { start = i + 1; break; }
+  const recent = series.slice(start, idx + 1);
   const hr = mean(recent, (s) => s.hr);
   const rm = mean(recent, (s) => s.rmssd);
   const cur = series[idx].sample;
@@ -215,7 +217,7 @@ export const FORECAST_MIN = 3;
 /** Minutes with data inside the forecast window. */
 export function measuredMinutes(series: BucketPoint[], idx: number): number {
   let m = 0;
-  for (let i = windowStart(series, idx, FORECAST_WINDOW); i <= idx; i++) if (!series[i].gap) m += series[i].dt;
+  for (let i = windowStart(series, idx, FORECAST_WINDOW); i <= idx; i++) m = series[i].gap ? 0 : m + series[i].dt;
   return m;
 }
 
@@ -228,8 +230,8 @@ export type Forecast = { kind: 'nodata' } | { kind: 'none' } | { kind: 'minutes'
  */
 export function forecast(series: BucketPoint[], idx: number, p: ChildProfile, w: Weights, horizon = 90): Forecast {
   if (idx < 0 || !series[idx]) return { kind: 'nodata' };
-  if (series[idx].level >= OVERLOAD_LEVEL) return { kind: 'minutes', m: 0 };
   if (measuredMinutes(series, idx) < FORECAST_MIN - 1e-6) return { kind: 'nodata' };
+  if (series[idx].level >= OVERLOAD_LEVEL) return { kind: 'minutes', m: 0 };
   const recent = series.slice(windowStart(series, idx, FORECAST_WINDOW), idx + 1);
   const last = series[idx].sample;
   const avg: Sample = {
@@ -257,6 +259,7 @@ export function minutesToOverload(series: BucketPoint[], idx: number, p: ChildPr
 /** The warning fires when the bucket is at WARN_LEVEL, or when it is at least
  * 50 and the forecast reaches overload within 30 minutes. */
 export function isWarning(series: BucketPoint[], idx: number, p: ChildProfile, w: Weights): boolean {
+  if (!series[idx] || measuredMinutes(series, idx) < FORECAST_MIN - 1e-6) return false;
   const level = series[idx].level;
   if (level >= WARN_LEVEL) return true;
   if (level < 50) return false;

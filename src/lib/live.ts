@@ -112,8 +112,8 @@ export function advance(state: LiveState, s: Sensors, now: number, p: ChildProfi
   const sample = sampleAt(s, now, t);
   let point: BucketPoint;
   if (dt > MAX_STEP_MIN || !measuring) {
-    // No data for this stretch: no load is invented, old load fades slowly.
-    const level = last.level * Math.pow(2, -dt / 25);
+    // Carry the last estimate through gaps without assuming recovery.
+    const level = last.level;
     point = { t, dt, gap: true, level, contributions: { ...NOTHING }, released: last.level - level, sample };
   } else {
     const r = step(last.level, sample, p, w, dt);

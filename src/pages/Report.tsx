@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useStore } from '../state/store';
+import { today } from '../lib/persist';
 import { buildReport } from '../lib/report';
 import { makeReportPdf } from '../lib/pdf';
 import { NEED_DAYS, NEED_EPISODES, validate } from '../lib/validate';
@@ -12,6 +13,16 @@ const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%
 export default function Report() {
   const { t, lang, space, episodes, warnings, measured, profile } = useStore();
   const r = useMemo(() => buildReport(episodes, warnings, space), [episodes, warnings, space]);
+  // Measured time is stored by local date. Use the same calendar days for both totals.
+  const start = new Date(r.to);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 29);
+  const minutes = Object.entries(measured).reduce((n, [key, m]) =>
+    key >= today(start.getTime()) && key <= today(r.to.getTime()) ? n + m : n, 0);
+  const logged = episodes.filter(e => {
+    const at = new Date(e.start);
+    return at >= start && at <= r.to && measured[today(at.getTime())] > 0;
+  }).length;
   const v = useMemo(() => validate(episodes, warnings, measured), [episodes, warnings, measured]);
   const [hideName, setHideName] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,6 +73,10 @@ export default function Report() {
         </div>
       </div>
       <p className={`origin origin--${r.origin}`}>{t.x.report.origin[r.origin]}</p>
+      {space === 'real' && <p className="small muted">
+        {{ru:'30 календарных дней · часы наблюдения',kk:'30 күн · бақылау сағаты',en:'30 calendar days · observed hours'}[lang]}: {(minutes/60).toFixed(1)}
+        {' · ' }{{ru:'Записи в дни наблюдения на 10 ч',kk:'Бақылау күндеріндегі жазбалар / 10 сағ',en:'Entries on monitored days per 10 h'}[lang]}: {minutes >= 600 ? (600*logged/minutes).toFixed(1) : '—'}
+      </p>}
       {!r.episodes.length && !r.warnings && <p className="muted">{t.x.report.empty}</p>}
 
       <dl className="metrics">

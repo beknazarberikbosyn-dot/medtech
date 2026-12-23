@@ -12,7 +12,13 @@ export default function Sos() {
   const { lang, sos: profile, t } = useStore();
   const phone = profile.parentPhone.replace(/\s/g, '');
   const nav = useNavigate();
+  const [phrase, setPhrase] = useState<number | null>(null);
   const [cardLang, setCardLang] = useState<Lang>(lang);
+  const cards = {
+    ru: ['Мне слишком шумно','Мне нужен перерыв','Я хочу уйти','Мне сейчас комфортно'],
+    kk: ['Маған тым шулы','Маған үзіліс қажет','Мен кеткім келеді','Қазір өзімді жайлы сезінемін'],
+    en: ["It's too loud","I need a break","I want to leave","I feel comfortable now"]
+  }[cardLang];
   const [qr, setQr] = useState<string>('');
   const [loc, setLoc] = useState<LocState>({ kind: 'idle' });
   const c = getDict(cardLang);
@@ -112,6 +118,14 @@ export default function Sos() {
           )}
         </div>
 
+        <details style={{width:'100%',marginBlock:16}}>
+          <summary>{{ru:'Показать, как я себя чувствую',kk:'Көңіл күйімді көрсету',en:'Show how I feel'}[cardLang]}</summary>
+          <div style={{display:'grid',gap:10,paddingBlock:12}}>
+            {cards.map((label,i)=><button className="btn" type="button" key={i} aria-pressed={phrase===i}
+              style={{minHeight:54,whiteSpace:'normal'}} onClick={()=>setPhrase(phrase===i?null:i)}>{label}</button>)}
+            <output style={{fontSize:'1.6rem',fontWeight:700}}>{phrase===null?'':cards[phrase]}</output>
+          </div>
+        </details>
         <div className="sos__qr">
           {qr ? <img src={qr} alt="" width={168} height={168} /> : <div className="sos__qr-ph" />}
           <p>{c.sos.qr}</p>

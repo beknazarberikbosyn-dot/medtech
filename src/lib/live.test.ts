@@ -96,13 +96,15 @@ describe('missing data', () => {
     expect(sampleAt(s, T0, 0)).toMatchObject({ hr: 120, manualHr: true });
     expect(sampleAt(s, T0 + 11 * 60_000, 0).hr).toBeNull();
   });
-  it('a hidden tab is a gap: load fades, nothing is invented', () => {
+  it('a hidden tab is a gap: hold last estimate, nothing is invented', () => {
     const before = run({ hr: 1, noise: 1, tick: 5 }, 20);
     const now = T0 + 50 * 60_000;
     const s: Sensors = { ...EMPTY, noise: { value: 95, at: now }, hr: { value: 140, at: now } };
     const after = advance(before, s, now, P, W);
     expect(last(after).gap).toBe(true);
-    expect(last(after).level).toBeLessThan(last(before).level);
+    expect(last(after).level).toBe(last(before).level);
+    const resumed = advance(after, s, now + 5000, P, W);
+    expect(forecast(resumed.series, resumed.series.length - 1, P, W).kind).toBe('nodata');
     expect(last(after).contributions.noise).toBe(0);
     expect(forecast(after.series, after.series.length - 1, P, W).kind).toBe('nodata');
   });

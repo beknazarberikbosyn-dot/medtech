@@ -32,7 +32,7 @@ export function buildReport(episodes: Episode[], warnings: WarningRecord[], orig
   const prevFrom = new Date(now.getTime() - 60 * DAY);
   const inRange = (d: string, a: Date, b: Date) => {
     const x = new Date(d).getTime();
-    return x >= a.getTime() && x <= b.getTime();
+    return x >= a.getTime() && x < b.getTime() || (x === b.getTime() && x === now.getTime());
   };
   const cur = episodes.filter((e) => inRange(e.start, from, to)).sort((a, b) => a.start.localeCompare(b.start));
   const prev = episodes.filter((e) => inRange(e.start, prevFrom, from));

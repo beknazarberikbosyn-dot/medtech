@@ -1501,3 +1501,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Compact phones: let controls wrap instead of expanding the viewport. */
+@media (max-width: 380px) {
+  .landing__bar, .landing__bar-end, .topbar, .topbar__end, .today__meta, .today__h, .sources .seg {
+    flex-wrap: wrap;
+    row-gap: .45rem;
+  }
+  .landing__bar-end, .topbar__end { margin-inline-start:auto; max-width:100% }
+  .tabbar { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .hero, .today__read, .hero > *, .tabbar > *, .panel, .panel > * {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .hero { grid-template-columns:minmax(0,1fr) }
+  .hero__h { font-size:2rem }
+  .landing .btn, .main .btn, .main .seg button { white-space:normal; max-width:100% }
+}

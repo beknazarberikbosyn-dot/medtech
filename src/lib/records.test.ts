@@ -11,6 +11,12 @@ const ep = (id: string, min: number, extra: Partial<Episode> = {}): Episode => (
 const wr = (id: string, min: number, extra: Partial<WarningRecord> = {}): WarningRecord => ({ id, at: ago(min), level: 72, ...extra });
 
 describe('report', () => {
+  it('counts each boundary once, including now', () => {
+    const data = buildReport([ep('a', 30*1440), ep('b', 7*1440), ep('c', 0)], [], 'real', now);
+    expect(data.prevCount).toBe(0);
+    expect(data.episodes).toHaveLength(3);
+    expect(data.weeks.reduce((n, w) => n + w.n, 0)).toBe(3);
+  });
   const warnings = [
     wr('followed', 1000),
     wr('quiet', 2000, { acted: true, useful: true }),
