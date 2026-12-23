@@ -5,6 +5,11 @@ const base = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, ''
 const browser = await chromium.launch({channel:"chrome",headless:!process.env.DEMO});
 try {
   const page = await browser.newPage({ viewport: {width: 320, height: 720}, reducedMotion: 'reduce' });
+  await page.goto(base + '/demo.html');
+  await page.locator('#next').click();
+  assert.equal(await page.locator('progress').getAttribute('value'), '2');
+  await page.locator('#prev').click();
+  assert.equal(await page.locator('progress').getAttribute('value'), '1');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   for (const path of ["/","/#/sos","/#/app"]) {
