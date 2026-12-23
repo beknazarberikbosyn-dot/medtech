@@ -180,7 +180,10 @@ export function DayProvider({ children }: { children: ReactNode }) {
     if (mode !== 'live' || !last || last.t <= book.current.seen) return;
     book.current.seen = last.t;
     if (!book.current.calmFrom) book.current.calmFrom = last.t;
-    if (last.gap) return;
+    if (last.gap) {
+      book.current.calmFrom = last.t;
+      return;
+    }
     book.current.minutes += last.dt;
     if (book.current.minutes >= 1) {
       addMeasured(book.current.minutes);

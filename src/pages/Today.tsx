@@ -32,6 +32,7 @@ export default function Today() {
   const { t, lang, profile, userPlaces, warnings } = useStore();
   const day = useDay();
   const nav = useNavigate();
+  const [offset, setOffset] = useState(0);
   const [notifyPerm, setNotifyPerm] = useState(() =>
     typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
   );
@@ -268,6 +269,16 @@ export default function Today() {
         </section>
 
         {day.quality && <QualityPanel />}
+        {!demo && day.series.length > 1 && <details className="plate panel">
+          <summary>{{ru:'История сеанса',kk:'Сеанс тарихы',en:'Session history'}[lang]}</summary>
+          <input type="range" min={0} max={day.series.length-1} style={{width:'100%'}}
+            aria-label={{ru:'Время',kk:'Уақыт',en:'Time'}[lang]}
+            value={Math.max(0, day.series.length-1-offset)}
+            onChange={e=>setOffset(day.series.length-1-Number(e.target.value))}/>
+          {day.series.slice(Math.max(0,day.series.length-1-offset)).slice(0,1).map(b=>
+            <output key={b.t}>{fmtTime(b.t)} · {b.gap ? t.x.quality.level.none :
+              [Math.round(b.level)+'/100', (b.sample.hr ?? '—')+' bpm', (b.sample.noiseDb ?? '—')+' dB'].join(' · ')}</output>)}
+        </details>
 
         {/* sources */}
         <section className="plate panel sources" aria-labelledby="src-h">
