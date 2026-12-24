@@ -175,6 +175,11 @@ export default function Report() {
           <dl className="quality">
             {(
               [
+                [{ru:'Первое предупреждение за час до эпизода · 15–30 мин', kk:'Эпизод алдындағы бір сағаттағы алғашқы ескерту · 15–30 мин', en:'First warning in the preceding hour · 15–30 min'}[lang],
+                  `${v.timing.target}/${v.episodes} (${pct(v.timing.target / v.episodes)})`],
+                [{ru:'Менее 15 мин', kk:'15 минуттан аз', en:'Under 15 min'}[lang], String(v.timing.late)],
+                [{ru:'Более 30 мин, до 60 мин', kk:'30 минуттан артық, 60 минутқа дейін', en:'Over 30 min, up to 60 min'}[lang], String(v.timing.early)],
+                [{ru:'Без предупреждения за час, включая пропуски данных', kk:'Бір сағатта ескерту болмады, дерек жоқ кезеңдер де кіреді', en:'No warning in the hour, including data gaps'}[lang], String(v.timing.absent)],
                 [t.x.report.recall, pct(v.recall)],
                 [t.x.report.precision, pct(v.precision)],
                 [t.x.report.falsePerDay, v.falsePerDay === null ? '—' : v.falsePerDay.toFixed(1)],

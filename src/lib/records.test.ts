@@ -101,3 +101,14 @@ describe('privacy', () => {
     await expect(open(box, await makeKey('654321', box.salt))).rejects.toThrow();
   });
 });
+
+it('counts each real episode once by its earliest warning within an hour', () => {
+  const v = validate(
+    [ep('a', 100), ep('b', 200), ep('c', 300), ep('d', 400), ep('e', 500), ep('demo', 600, { synthetic: true })],
+    [wr('a', 115), wr('b', 230), wr('c', 301), wr('d', 460), wr('duplicate', 420), wr('e', 561), wr('demo', 515, { synthetic: true })],
+    {}, now.getTime(),
+  );
+  expect(v.timing).toEqual({ early: 1, target: 2, late: 1, absent: 1 });
+  expect(v.leadTime).toBe(22.5);
+  expect(v.enough).toBe(false);
+});

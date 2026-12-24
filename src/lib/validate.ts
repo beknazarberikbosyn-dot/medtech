@@ -23,6 +23,7 @@ export interface Validation {
   falsePerDay: number | null;
   /** median minutes from the warning to the episode */
   leadTime: number | null;
+  timing: { early: number; target: number; late: number; absent: number };
   /** share of waking time with working sensors on the days used */
   coverage: number | null;
 }
@@ -33,7 +34,7 @@ export function warningBefore(e: Episode, warnings: WarningRecord[]): WarningRec
   const start = ms(e.start);
   return warnings
     .filter((w) => ms(w.at) <= start && start - ms(w.at) <= HORIZON_MIN * 60_000)
-    .sort((a, b) => a.at.localeCompare(b.at))[0];
+    .sort((a, b) => ms(a.at) - ms(b.at))[0];
 }
 
 export function episodeAfter(w: WarningRecord, episodes: Episode[]): Episode | undefined {
@@ -59,7 +60,15 @@ export function validate(allEpisodes: Episode[], allWarnings: WarningRecord[], m
     recall: episodes.length ? leads.length / episodes.length : null,
     precision: closed.length ? closed.filter((w) => episodeAfter(w, episodes)).length / closed.length : null,
     falsePerDay: days ? warnings.filter((w) => w.falseAlarm).length / days : null,
-    leadTime: leads.length ? leads[Math.floor(leads.length / 2)] : null,
+    leadTime: leads.length
+      ? (leads[Math.floor((leads.length - 1) / 2)] + leads[Math.floor(leads.length / 2)]) / 2
+      : null,
+    timing: {
+      early: leads.filter(minutes => minutes > 30).length,
+      target: leads.filter(minutes => minutes >= 15 && minutes <= 30).length,
+      late: leads.filter(minutes => minutes < 15).length,
+      absent: episodes.length - leads.length,
+    },
     coverage: days ? Math.min(1, total / (Object.keys(measured).length * AWAKE_MIN)) : null,
   };
 }
