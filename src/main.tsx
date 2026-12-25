@@ -14,6 +14,7 @@ import './styles/viz.css';
 import './styles/pages.css';
 import App from './App';
 import "./motion.css";
+import "./identity.css";
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

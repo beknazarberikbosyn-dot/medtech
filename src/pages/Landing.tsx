@@ -92,6 +92,16 @@ export default function Landing() {
         {t.common.skip}
       </a>
       <header className="cloth on-cloth landing__top">
+        <svg className="valley" viewBox="0 0 1440 250" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#434ca1" d="M0 12Q130 153 412 153T823 100Q990 48 1160 105T1440 8V250H0Z" />
+          <path fill="#2e3989" d="M0 86Q200 36 415 155T905 151Q1080 78 1250 130T1440 62V250H0Z" />
+          <path fill="#181e61" d="M0 130Q145 90 350 179T825 182Q1020 102 1200 187Q1300 204 1440 109V250H0Z" />
+          {Array.from({length: 7}, (_, i) => (
+            <path key={i} d="M0 144Q145 104 350 193T825 196Q1020 116 1200 201Q1300 218 1440 123"
+              transform={`translate(0 ${i * 9})`} fill="none" stroke="#96cabe" opacity=".46"
+              strokeDasharray={i % 2 ? '3 5' : undefined} />
+          ))}
+        </svg>
         <div className="wrap landing__bar">
           <Logo sub={t.brand.meaning} />
           <div className="landing__bar-end">
@@ -153,6 +163,7 @@ export default function Landing() {
                     <li key={r.factor}>
                       {reasonText(t, r.factor, f)}
                       <span className="num"> · {Math.round(r.share * 100)}%</span>
+                      <span className="thread" aria-hidden="true"><span style={{width: `${r.share * 100}%`}} /></span>
                     </li>
                   ))}
               </ol>
