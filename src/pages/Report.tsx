@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { useStore } from '../state/store';
 import { today } from '../lib/persist';
-import { buildReport } from '../lib/report';
+import { buildReport, outcomes } from '../lib/report';
 import { makeReportPdf } from '../lib/pdf';
 import { NEED_DAYS, NEED_EPISODES, validate } from '../lib/validate';
 import { dateFmt, fmt } from '../i18n';
@@ -164,6 +164,16 @@ export default function Report() {
         </section>
       </div>
 
+      {outcomes(r.episodes).length > 0 && (
+        <section className="plate panel">
+          <h2 className="panel__h">{{ru:'Помогло / оценено за 30 дней',kk:'Көмектесті / бағаланды · 30 күн',en:'Helpful / rated over 30 days'}[lang]}</h2>
+          <p className="small muted">{{ru:'По отметкам в журнале. Пропуски исключены. Совпадение не доказывает эффект.',kk:'Күнделік бойынша. Бос жауаптар есептелмейді. Бұл әсердің дәлелі емес.',en:'Journal observations only. Unrated actions excluded. This does not establish effectiveness.'}[lang]}</p>
+          {outcomes(r.episodes).map(row => (
+            <p className="quality__row" key={row.id}><span>{t.helpedOpt[row.id]}</span>
+              <strong>{row.helpful}/{row.tried}</strong></p>
+          ))}
+        </section>
+      )}
       <section className="plate panel" aria-labelledby="val-h">
         <h2 id="val-h" className="panel__h">
           {t.x.report.check}

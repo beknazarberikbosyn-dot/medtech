@@ -475,7 +475,7 @@ function buildEvents(
 
 /** Which signals the estimate is built on. Missing ones are named, never filled in. */
 function QualityPanel() {
-  const { t, profile } = useStore();
+  const { t, profile, lang } = useStore();
   const { quality: q } = useDay();
   if (!q) return null;
   const x = t.x.quality;
@@ -492,6 +492,9 @@ function QualityPanel() {
           </div>
         ))}
       </dl>
+      {q.level !== 'good' && (
+        <p className="small">{{ru:'Проверь подключение датчика и доступ к микрофону. Пропуск сигнала не означает снижение нагрузки.',kk:'Датчик байланысы мен микрофон рұқсатын тексеріңіз. Сигнал жоғалса, жүктеме азайды деген сөз емес.',en:'Check sensor connection and microphone permissions. Missing signals do not imply recovery.'}[lang]}</p>
+      )}
       {(!profile.hrNorm || !profile.rmssdNorm) && (
         <p className="small muted">
           <Link to="/app/settings">{t.x.live.setNorms}</Link>

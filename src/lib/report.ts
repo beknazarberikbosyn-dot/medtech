@@ -73,3 +73,11 @@ export function buildReport(episodes: Episode[], warnings: WarningRecord[], orig
     origin,
   };
 }
+
+export function outcomes(entries: Pick<import('./types').Episode, 'helped' | 'ineffective'>[]) {
+  const ids = new Set(entries.flatMap(e => [...e.helped, ...(e.ineffective ?? [])]));
+  return [...ids].map(id => {
+    const rated = entries.filter(e => e.helped.includes(id) || e.ineffective?.includes(id));
+    return { id, tried: rated.length, helpful: rated.filter(e => e.helped.includes(id)).length };
+  }).sort((a, b) => b.tried - a.tried);
+}

@@ -80,6 +80,7 @@ export interface Episode {
   durationMin: number;
   triggers: TriggerId[];
   helped: HelpId[];
+  ineffective?: HelpId[];
   /** bucket level at the start, if known */
   bucketAtStart?: number;
   /** was there a warning at least 10 min before? */

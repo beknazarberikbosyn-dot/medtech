@@ -27,6 +27,7 @@ export default function Journal() {
   const [start, setStart] = useState(() => localInputValue(new Date()));
   const [duration, setDuration] = useState(20);
   const [triggers, setTriggers] = useState<TriggerId[]>([]);
+  const [ineffective, setIneffective] = useState<HelpId[]>([]);
   const [helped, setHelped] = useState<HelpId[]>([]);
   const [warned, setWarned] = useState(day.warning);
   const [note, setNote] = useState('');
@@ -69,6 +70,7 @@ export default function Journal() {
       durationMin: duration,
       triggers,
       helped,
+      ineffective,
       warned,
       bucketAtStart: near && day.current && !day.current.gap ? Math.round(day.current.level) : undefined,
       features,
@@ -88,6 +90,7 @@ export default function Journal() {
     setParams({});
     setTriggers([]);
     setHelped([]);
+    setIneffective([]);
     setNote('');
   };
 
@@ -151,9 +154,24 @@ export default function Journal() {
                 <legend className="field-label">{t.journal.helped}</legend>
                 <div className="chips">
                   {HELPS.map((x) => (
-                    <button type="button" key={x} className="chip" aria-pressed={helped.includes(x)} onClick={() => setHelped(toggle(helped, x))}>
+                    <button type="button" key={x} className="chip" aria-pressed={helped.includes(x)} onClick={() => {
+                      setIneffective(ineffective.filter(id => id !== x));
+                      setHelped(toggle(helped, x));
+                    }}>
                       {t.helpedOpt[x]}
                     </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="epform__set">
+                <legend className="field-label">{{ru:'Пробовали, но эффекта не заметили',kk:'Қолдандық, әсерін байқамадық',en:'Tried without noticeable benefit'}[lang]}</legend>
+                <div className="chips">
+                  {HELPS.map(x => (
+                    <button type="button" key={x} className="chip" aria-pressed={ineffective.includes(x)}
+                      onClick={() => {
+                        setHelped(helped.filter(id => id !== x));
+                        setIneffective(toggle(ineffective, x));
+                      }}>{t.helpedOpt[x]}</button>
                   ))}
                 </div>
               </fieldset>

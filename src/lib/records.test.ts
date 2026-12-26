@@ -112,3 +112,9 @@ it('counts each real episode once by its earliest warning within an hour', () =>
   expect(v.leadTime).toBe(22.5);
   expect(v.enough).toBe(false);
 });
+
+import { outcomes } from './report';
+it('counts explicit outcomes only', () => {
+  expect(outcomes([{helped:['quiet']},{helped:[]},{helped:[],ineffective:['quiet']}]))
+    .toEqual([{id:'quiet',helpful:1,tried:2}]);
+});

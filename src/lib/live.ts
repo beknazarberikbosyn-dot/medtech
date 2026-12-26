@@ -50,10 +50,20 @@ export interface Quality {
   level: 'good' | 'limited' | 'none';
 }
 
-const fresh = (r: { at: number } | null, now: number, limit: number) => Boolean(r && now - r.at <= limit);
+const fresh = (r: { at: number } | null, now: number, limit: number) =>
+  Boolean(r && r.at <= now && now - r.at <= limit);
+
+// Reject broken packets before both the quality display and the model.
+export function validSensors(s: Sensors): Sensors {
+  const read = (r: Reading | null, min: number, max: number) =>
+    r && Number.isFinite(r.value) && r.value >= min && r.value <= max ? r : null;
+  return { ...s, hr: read(s.hr, 1, 300), manualHr: read(s.manualHr, 1, 300),
+    hrv: read(s.hrv, 0, 2000), noise: read(s.noise, 0, 180) };
+}
 const status = (r: { at: number } | null, now: number, limit: number): SignalStatus => (!r ? 'missing' : fresh(r, now, limit) ? 'ok' : 'stale');
 
 export function quality(s: Sensors, now: number, p: ChildProfile): Quality {
+  s = validSensors(s);
   let hr = status(s.hr, now, STALE_MS.hr);
   if (hr !== 'ok' && fresh(s.manualHr, now, STALE_MS.manualHr)) hr = 'manual';
   if ((hr === 'ok' || hr === 'manual') && p.hrNorm <= 0) hr = 'no_norm';
@@ -68,6 +78,7 @@ export function quality(s: Sensors, now: number, p: ChildProfile): Quality {
 
 /** Only fresh readings. What is missing stays null. */
 export function sampleAt(s: Sensors, now: number, t: number): Sample {
+  s = validSensors(s);
   const measured = fresh(s.hr, now, STALE_MS.hr);
   const manual = !measured && fresh(s.manualHr, now, STALE_MS.manualHr);
   return {

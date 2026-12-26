@@ -121,3 +121,9 @@ describe('missing data', () => {
     expect(stateOf(last(st).level)).toBe('calm');
   });
 });
+
+it('excludes invalid and future readings from both display and model', () => {
+  const s = { ...EMPTY, hr: { value: NaN, at: T0 }, noise: { value: 70, at: T0+1000 }, hrv: { value: -2, at: T0 } };
+  expect(quality(s,T0,P).level).toBe('none');
+  expect(sampleAt(s,T0,1)).toMatchObject({hr:null,noiseDb:null,rmssd:null});
+});
